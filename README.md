@@ -5,6 +5,11 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 8: Theo wartet an seinem Haus am Anfang vom Level. Mit dem Theo-Knopf rufst du ihn
+  zu dir oder schickst ihn nach Hause. 🧢
+- 🧑‍🔬 Der Erfinder (Name kommt noch) hat in jeder Landschaft eine Werkstatt 🔧. Dort holst du dir
+  Erfindungen: ❄️ Frost-Kanone, 🛡️ Schutzschild, 🧲 Mega-Magnet, ⚡ Blitz-Handschuh, 🎉 Konfetti-Bombe,
+  ❤️ Heil-Trank und 🗝️ Super-Dietrich. Im Notfall schickt er dir eine Erfindung mit der Drohne 🚁.
 - 🆕 Version 7: Theo ist da! 🧢 Super Jonahs Gehilfe ist ein ganz normaler Junge (kein Superheld).
   Er läuft immer mit, kämpft in jedem Kampf mit und gibt bei Rätseln Tipps („💡 Theo fragen").
 - 🆕 Version 6: Die riesige Armee! Manchmal rückt der Erzfeind draußen mit einer riesigen Armee

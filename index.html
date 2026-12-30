@@ -23,6 +23,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #upd button{border:0;border-radius:12px;background:#2e9be0;color:#fff;font:800 18px "Baloo 2",sans-serif;padding:8px 14px;cursor:pointer}
 #capeBtn{position:absolute;left:12px;top:12px;width:72px;height:72px;border-radius:18px;border:4px solid #fff;background:#ffe9a8;box-shadow:0 4px 0 #0003;display:none;cursor:pointer;padding:4px;z-index:4}
 #capeBtn.on{display:block}
+#theoBtn{position:absolute;left:12px;top:92px;min-width:72px;height:58px;border-radius:16px;border:4px solid #fff;background:#3fae4a;color:#fff;font:800 15px "Baloo 2",sans-serif;box-shadow:0 4px 0 #0003;cursor:pointer;z-index:4;padding:0 8px;line-height:1.05}
+#theoBtn.off{display:none}
+#hud.on~#theoBtn{top:154px}
+#items{position:absolute;right:14px;bottom:108px;display:flex;gap:8px;z-index:3}
+#items button{width:62px;height:62px;border-radius:16px;border:4px solid #fff;background:#ffd23f;font-size:30px;box-shadow:0 4px 0 #0004;cursor:pointer;padding:0;touch-action:manipulation}
+#items button.neu{animation:neu .5s 4}
+@keyframes neu{50%{transform:scale(1.25)}}
+.erf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+.erf button{border:0;border-radius:18px;background:#ffe9a8;padding:10px;font:600 15px "Baloo 2",sans-serif;cursor:pointer;box-shadow:0 4px 0 #c9a14a;color:#2b1b0e}
+.erf button b{display:block;font-size:34px;line-height:1.1}
 #hud.on~#capeBtn{top:74px}
 #capeBtn svg{width:100%;height:100%}
 /* Lebensbalken im Kampf */
@@ -71,6 +81,8 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <div id="hud"><div class="bar"><span id="meName">Super Jonah</span><div><i id="hpH"></i></div></div><div class="bar r"><span id="enName">Gegner</span><div><i id="hpE"></i></div></div></div>
     <div id="hint">Wisch mit dem Finger, dann läuft Super Jonah! 👉</div>
     <button id="capeBtn" aria-label="Umhang wieder anziehen"><svg viewBox="0 0 60 60"><path d="M14 8h32l8 46c-8 4-36 4-44 0z" fill="#e3262d"/><text x="30" y="40" font-size="18" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">SJ</text></svg></button>
+    <button id="theoBtn">🧢 Theo<br>rufen</button>
+    <div id="items"></div>
     <div id="moves">
       <button id="mPunch"><b>👊</b>Schlagen</button>
       <button id="mKick"><b>🦶</b>Treten</button>
@@ -83,7 +95,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 7;
+const GAME_VERSION = 8;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -114,10 +126,20 @@ const doors=DOORS.map(([x,kind,foe])=>({x,kind,foe,col:DCOL[kind],big:kind==='bo
 const NDOORS=doors.length-1;
 
 // Spielstand (alter Stand von Version 1: nur der Umhang wird übernommen)
-const S={x:150,y:0,vy:0,dir:1,cape:true,done:[],level:1};
+const S={x:150,y:0,vy:0,dir:1,cape:true,done:[],level:1,items:[],shops:[]};
+// Die Erfindungen vom Erfinder
+const GADGETS={
+  frost:{e:'❄️',n:'Frost-Kanone',d:'Friert alle Gegner ein'},
+  schild:{e:'🛡️',n:'Schutzschild',d:'Eine Weile kann dir keiner was tun'},
+  magnet:{e:'🧲',n:'Mega-Magnet',d:'Zieht alle Gegner zu dir her'},
+  blitz:{e:'⚡',n:'Blitz-Handschuh',d:'5 super starke Schläge'},
+  konfetti:{e:'🎉',n:'Konfetti-Bombe',d:'Trifft alle Gegner auf einmal'},
+  heil:{e:'❤️',n:'Heil-Trank',d:'Macht dich wieder fit'},
+  dietrich:{e:'🗝️',n:'Super-Dietrich',d:'Knackt Käfig und Ketten sofort'}
+};
 try{const a=JSON.parse(localStorage.getItem('superjona1')||'{}');if(typeof a.cape==='boolean')S.cape=a.cape}catch(e){}
-try{const d=JSON.parse(localStorage.getItem('superjona2')||'null');if(d){if(Array.isArray(d.done))S.done=d.done.filter(i=>i>=0&&i<doors.length);if(typeof d.cape==='boolean')S.cape=d.cape;if(d.level>=1)S.level=Math.min(10,d.level|0)}}catch(e){}
-function save(){try{localStorage.setItem('superjona2',JSON.stringify({done:S.done,cape:S.cape,level:S.level}))}catch(e){}}
+try{const d=JSON.parse(localStorage.getItem('superjona2')||'null');if(d){if(Array.isArray(d.done))S.done=d.done.filter(i=>i>=0&&i<doors.length);if(typeof d.cape==='boolean')S.cape=d.cape;if(d.level>=1)S.level=Math.min(10,d.level|0);if(Array.isArray(d.items))S.items=d.items.filter(k=>GADGETS[k]).slice(0,5);if(Array.isArray(d.shops))S.shops=d.shops}}catch(e){}
+function save(){try{localStorage.setItem('superjona2',JSON.stringify({done:S.done,cape:S.cape,level:S.level,items:S.items,shops:S.shops}))}catch(e){}}
 
 let W=0,H=0,K=1,VW=0,VH=0,cam=0,camY=0,last=0,t=0,walkT=0,mode='laufen',openT=0,inT=0,cur=-1,target=null,flying=false;
 let drag=null,pose='',poseT=0,cdP=0,cdK=0,cdL=0,beam=null,parts=[],shake=0;
@@ -127,7 +149,7 @@ addEventListener('resize',resize);
 const BY=()=>VH*.78+camY;               // Bildschirmhöhe des Bodens (Höhe 0)
 const say=s=>{hint.textContent=s;hint.style.opacity=1};
 function showStars(){$('stars').textContent='Level '+S.level+' · ⭐ '+S.done.filter(i=>i<NDOORS).length+' / '+NDOORS}
-function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));moves.classList.toggle('off',!(mode==='laufen'||mode==='kampf'||mode==='falle'))}
+function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const act=mode==='laufen'||mode==='kampf'||mode==='falle';moves.classList.toggle('off',!act);$('items').style.display=act?'flex':'none';$('theoBtn').classList.toggle('off',mode!=='laufen');if(typeof TH!=='undefined')$('theoBtn').innerHTML=TH.st==='dabei'||TH.st==='kommt'?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
 
 // ---------- Figuren zeichnen ----------
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -277,9 +299,11 @@ function drawWorld(){
   // Steine und Mauern
   rocks.forEach(r=>{if(!r.alive)return;const x=r.x-cam;if(x<-60||x>VW+60)return;const y=sy(th(r.x));g.fillStyle='#8c8c96';g.beginPath();g.ellipse(x,y,30,38,0,Math.PI,0);g.fill();g.fillStyle='#a9a9b3';g.beginPath();g.ellipse(x-8,y-20,10,8,0,0,7);g.fill();g.strokeStyle='#6d6d77';g.lineWidth=2;g.beginPath();g.moveTo(x+4,y-34);g.lineTo(x+10,y-18);g.lineTo(x+2,y-8);g.stroke()});
   WALLS.forEach(w=>{const x=w.x-cam;if(x<-60||x>VW+60)return;const y=sy(th(w.x));g.fillStyle='#b5523a';g.fillRect(x-w.w,y-w.h,w.w*2,w.h);g.fillStyle='#0002';for(let k=0;k<w.h;k+=22)g.fillRect(x-w.w,y-k-2,w.w*2,3)});
+  drawHouses();
   doors.forEach(drawDoor);
   drawGangs();
-  if(mode==='laufen'||mode==='auf'||mode==='rein')theo(TH.x-cam,sy(TH.y),1,TH.dir||1,{walk:TH.walk});
+  if((mode==='laufen'||mode==='auf'||mode==='rein')&&TH.st!=='weg')theo(TH.x-cam,sy(TH.y),1,TH.dir||1,{walk:TH.walk});
+  drawDrone(cam,0);
   if(mode==='laufen'||mode==='auf'||mode==='rein'){
     const sc=mode==='rein'?Math.max(.05,1-inT*.6):1,grounded=S.y<=floorAt(S.x)+1;
     const moving=(drag&&drag.moved)||target!==null||mode==='rein';
@@ -318,6 +342,8 @@ function move(b,dt,v,fl,minX,maxX,flyMax){
 }
 function step(dt){
   let v=inputV();
+  if(v)shopT=null;
+  if(!v&&shopT!==null){const dx=SHOPS[shopT]-S.x;if(Math.abs(dx)<10&&S.y<=floorAt(S.x)+1){const k=shopT;shopT=null;openShop(k);return}v=Math.sign(dx)*.9}
   if(!v&&target!==null){const dx=doors[target].x-S.x;if(Math.abs(dx)<6&&S.y<=floorAt(S.x)+1){S.x=doors[target].x;openDoor(target);target=null;return}v=Math.sign(dx)*.9}
   const stop=move(S,dt,v,floorAt,40,WORLD-60,th(S.x)+330);
   if(stop!==false&&v){const isWall=WALLS.some(w=>Math.abs(S.x+S.dir*40-w.x)<w.w+30);
@@ -355,7 +381,7 @@ function attack(k){
   if(k==='laser'){if(cdL>0)return;cdL=.3}
   pose=k;poseT=k==='laser'?.3:.2;hint.style.opacity=0;
   if(mode==='kampf'){fightAttack(k);return}
-  if(mode==='falle'){if(k==='laser'&&T)beam={x1:T.hx+9,h:86+trapLift(),x2:T.hx+60,t:.2};trapHit(k==='kick'?7:k==='punch'?5:3);return}
+  if(mode==='falle'){if(k==='laser'&&T)beam={x1:T.hx+9,h:86+trapLift(),x2:T.hx+60,t:.2};let dm=k==='kick'?7:k==='punch'?5:3;if(k==='punch'&&power>0){power--;dm=18}trapHit(dm);return}
   const reach=k==='laser'?520:k==='kick'?85:72;
   if(gangHit(k,reach)){if(k==='laser')beam={x1:S.x+S.dir*9,h:S.y+86,x2:S.x+S.dir*240,t:.22};return}
   // nächsten Stein vor Super Jonah suchen
@@ -394,8 +420,10 @@ function tap(e){
   if(mode==='kampf'){const h=F.h,base=VH*.78;if(S.cape&&Math.abs(px-(h.x-h.dir*14))<34&&py>base-h.y-110&&py<base-h.y){capeOff()}return}
   const wx=px+cam,hy=sy(S.y);
   if(S.cape&&Math.abs(wx-(S.x-S.dir*14))<34&&py>hy-110&&py<hy){capeOff();return}
+  const si=SHOPS.findIndex(x=>{const gy=sy(th(x));return Math.abs(wx-x)<80&&py>gy-190&&py<gy+10});
+  if(si>=0){if(Math.abs(S.x-SHOPS[si])<50&&S.y<=floorAt(S.x)+1)openShop(si);else{shopT=si;target=null;say('Auf zur Werkstatt vom Erfinder! 🔧')}return}
   const i=doors.findIndex(d=>{const gy=sy(th(d.x));return Math.abs(wx-d.x)<(d.big?70:58)&&py>gy-(d.big?210:170)&&py<gy+10});
-  if(i<0)return;
+  if(i<0)return;shopT=null;
   if(S.done.includes(i)&&!doors[i].big){say('Hier warst du schon! ⭐ Weiter geht\'s!');return}
   if(Math.abs(S.x-doors[i].x)<8&&S.y<=floorAt(S.x)+1)openDoor(i);else{target=i;say('Super Jonah läuft zur Tür! 🏃')}
 }
@@ -443,7 +471,8 @@ function mkFoe(item,i){
 function startFight(list,opt={}){
   $('meName').textContent='Super Jonah';
   const boss=list[0]==='boss'||list[0].k==='boss';
-  F={theo:{x:VW*.2,dir:1,t:1.5,p:0,walk:false},kidnap:!!opt.kidnap,helper:!!opt.helper,queue:list.slice(1),es:[],h:{x:VW*.35,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss,extra:opt.extra||0};
+  drone=null;
+  F={theo:theoDa()?{x:VW*.2,dir:1,t:1.5,p:0,walk:false}:null,frozen:0,shield:0,sos:0,kidnap:!!opt.kidnap,helper:!!opt.helper,queue:list.slice(1),es:[],h:{x:VW*.35,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss,extra:opt.extra||0};
   F.es.push(mkFoe(list[0],1));
   helpers(F.extra).forEach((k,i)=>F.es.push(mkFoe(k,i)));
   if(F.kidnap)F.es[0].hp=Math.round(F.es[0].hp*.6);
@@ -463,7 +492,7 @@ function bars(){
   $('hpH').style.width=Math.max(0,F.me)+'%';$('hpE').style.width=Math.max(0,hp/mx*100)+'%';
 }
 function hurtHero(d,from){
-  if(F.hinv>0||F.end)return;F.me-=d;F.hinv=.7;shake=.18;F.h.x=clamp(F.h.x-Math.sign(from-F.h.x||1)*50,30,VW-30);bars();
+  if(F.hinv>0||F.end||F.shield>0)return;F.me-=d;F.hinv=.7;shake=.18;F.h.x=clamp(F.h.x-Math.sign(from-F.h.x||1)*50,30,VW-30);bars();
   if(F.me<=0){F.end=1;const kid=F.kidnap,hel=F.helper,arm=!!F.army;setTimeout(()=>kid?goHome(false):arm?armyLost():hel?helperLost():out(false,'Autsch! Du bist rausgeflogen. Versuch es nochmal! 💪'),1000)}
 }
 function hurtFoe(e,d,kb){
@@ -483,7 +512,7 @@ function fightAttack(k){
   // zum nächsten Gegner drehen, wenn man gerade nicht wischt
   if(!inputV()){const n=alive.reduce((a,e)=>Math.abs(e.x-h.x)<Math.abs(a.x-h.x)?e:a);h.dir=Math.sign(n.x-h.x)||h.dir}
   const front=alive.map(e=>({e,d:(e.x-h.x)*h.dir-(e.big?18:0),v:Math.abs(e.y-h.y)})).filter(o=>o.d>-25&&o.v<(k==='laser'?95:70)).sort((a,b)=>a.d-b.d);
-  if(k==='punch'&&front[0]&&front[0].d<80)hurtFoe(front[0].e,5,h.dir*30);
+  if(k==='punch'&&front[0]&&front[0].d<80){let dm=5;if(power>0){power--;dm=20;shake=.2}hurtFoe(front[0].e,dm,h.dir*(dm>5?90:30))}
   if(k==='kick')front.filter(o=>o.d<95).forEach(o=>hurtFoe(o.e,8,h.dir*55)); // Tritt trifft alle in der Nähe
   if(k==='laser'){const o=front[0];beam={x1:h.x+h.dir*9,h:h.y+86,x2:o?o.e.x:h.x+h.dir*VW,t:.22};if(o)hurtFoe(o.e,4,h.dir*12)}
 }
@@ -514,14 +543,17 @@ function fightStep(dt){
   const h=F.h;
   F.hinv=Math.max(0,F.hinv-dt);
   const v=inputV();move(h,dt,v,()=>0,30,F.army&&F.army.phase!=='boss'?VW*.58:VW-30,220);
-  F.shots.forEach(s=>{s.x+=s.v*dt;if(Math.abs(s.x-h.x)<22&&h.y<s.h+10&&h.y+90>s.h){s.dead=1;hurtHero(s.dmg,s.x)}});
+  F.shots.forEach(s=>{if(F.frozen>0)return;s.x+=s.v*dt;if(Math.abs(s.x-h.x)<22&&h.y<s.h+10&&h.y+90>s.h){s.dead=1;hurtHero(s.dmg,s.x)}});
   F.shots=F.shots.filter(s=>!s.dead&&s.x>-20&&s.x<VW+20);
   F.es.forEach(e=>{e.hit=Math.max(0,e.hit-dt);if(e.dead){e.x+=e.vx*dt;e.vy-=1200*dt;e.y+=e.vy*dt}});
   if(F.end)return;
+  F.frozen=Math.max(0,(F.frozen||0)-dt);F.shield=Math.max(0,(F.shield||0)-dt);
+  droneStep(dt,h.x);
+  if(!F.sos&&F.me<35&&Math.random()<.6){F.sos=1;sendDrone(['heil','schild','frost'][Math.floor(Math.random()*3)],h.x)}else if(!F.sos&&F.me<35)F.sos=1;
   if(F.army&&armyStep(dt))return;
   const alive=F.es.filter(e=>e.hp>0);
   if(!v){const n=alive.reduce((a,e)=>!a||Math.abs(e.x-h.x)<Math.abs(a.x-h.x)?e:a,null);if(n)h.dir=Math.sign(n.x-h.x)||1}
-  alive.forEach(e=>foeAI(e,dt));
+  if(F.frozen<=0)alive.forEach(e=>foeAI(e,dt));
   if(F.theo)theoFight(dt);
   // Gegner nicht übereinander stapeln
   for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){const a=alive[i],b=alive[j],d=b.x-a.x;if(Math.abs(d)<40&&a.st!=='jump'&&b.st!=='jump'){const p=(40-Math.abs(d))/2*Math.sign(d||1);a.x=clamp(a.x-p,40,VW-40);b.x=clamp(b.x+p,40,VW-40)}}
@@ -538,7 +570,10 @@ function drawFight(){
   g.fillStyle='#0004';g.beginPath();F.es.forEach(e=>{if(!e.dead)g.ellipse(e.x,base,e.small?22:30,7,0,0,7)});g.ellipse(h.x,base,24,6,0,0,7);g.fill();
   F.es.forEach(e=>{if(e.dead&&e.y<-200)return;foe(e,e.x,base-e.y,e.big?1.35:e.small?.8:1)});
   const moving=drag&&drag.moved;
+  if(F.frozen>0)F.es.forEach(e=>{if(e.hp>0){g.fillStyle='rgba(160,220,255,.55)';rr(e.x-(e.big?40:28),base-e.y-(e.big?170:e.small?100:125),e.big?80:56,e.big?170:e.small?100:125,14)}});
   if(F.theo)theo(F.theo.x,base,1,F.theo.dir,{walk:F.theo.walk,punch:F.theo.p>0});
+  if(F.shield>0){g.strokeStyle='rgba(90,200,255,.9)';g.lineWidth=5;g.fillStyle='rgba(90,200,255,.18)';g.beginPath();g.ellipse(h.x,base-h.y-55,48,68,0,0,7);g.fill();g.stroke()}
+  drawDrone(0,base);
   hero(h.x,base-h.y,1,h.dir,{cape:S.cape,walk:moving&&h.y<1,fly:flying&&h.y>1,hurt:F.hinv>0,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser'});
   drawFx(0,base);
   F.es.forEach(e=>{if(e.hit>0){g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#ffd23f';g.fillText(pose==='kick'?'WUMMS!':pose==='laser'?'ZAPP!':'POW!',e.x,base-e.y-(e.big?190:e.small?120:150))}});
@@ -548,6 +583,13 @@ function drawFight(){
 // ---------- Theo ----------
 // Läuft Super Jonah hinterher. Ist er zu weit weg (z. B. nach dem Fliegen), holt er schnell auf.
 function theoFollow(dt){
+  if(TH.st==='home'){TH.walk=false;TH.dir=1;TH.x=THEO_HOME;TH.y=floorAt(TH.x);return}
+  if(TH.st==='kommt'||TH.st==='geht'){ // Theo rennt zu dir oder nach Hause
+    const goal=TH.st==='kommt'?S.x-S.dir*60:THEO_HOME,d=goal-TH.x,sp=Math.max(450,Math.abs(d)/2.5);
+    if(TH.st==='geht'&&Math.abs(TH.x-S.x)>VW+100){TH.st='home';return}
+    TH.x+=clamp(d,-sp*dt,sp*dt);TH.dir=Math.sign(d)||1;TH.walk=true;TH.y=floorAt(TH.x);
+    if(Math.abs(d)<12){if(TH.st==='kommt'){TH.st='dabei';say('🧢 Theo: „Da bin ich! Los geht\'s!"')}else TH.st='home';ui()}
+    return}
   const goal=S.x-S.dir*60,d=goal-TH.x;
   if(Math.abs(S.x-TH.x)>420)TH.x=goal;
   const mv=clamp(d*5,-420,420)*dt;TH.x+=mv;TH.walk=Math.abs(d)>6;if(Math.abs(d)>6)TH.dir=Math.sign(d);else TH.dir=S.dir;
@@ -564,6 +606,78 @@ function theoFight(dt){
   if(T2.t<=0&&Math.abs(dx)<70&&n.y<40){T2.t=rnd(.9,1.4);T2.p=.2;hurtFoe(n,3,T2.dir*20)}
 }
 
+$('theoBtn').onclick=()=>{
+  if(mode!=='laufen')return;
+  if(TH.st==='home'||TH.st==='geht'){TH.st='kommt';say('🧢 Theo kommt angerannt! 🏃')}
+  else{TH.st='geht';say('🧢 Theo: „Tschüss! Ruf mich, wenn du mich brauchst!"')}
+  ui();
+};
+const theoDa=()=>TH.st==='dabei';
+
+// ---------- Der Erfinder: Werkstatt, Erfindungen und Drohne ----------
+const SHOPS=[330,3100,6450];
+let shopT=null;
+function drawHouses(){
+  // Theos Haus
+  let x=40-cam;if(x>-120&&x<VW+120){const y=sy(0);g.fillStyle='#f4d58d';g.fillRect(x-45,y-90,90,90);g.fillStyle='#c0392b';g.beginPath();g.moveTo(x-58,y-88);g.lineTo(x,y-140);g.lineTo(x+58,y-88);g.fill();
+    g.fillStyle='#8e5a2b';g.fillRect(x-14,y-46,28,46);g.fillStyle='#9ad4ff';g.fillRect(x+18,y-74,18,18);g.fillStyle='#2b1b0e';g.font='800 14px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('Theo 🧢',x,y-100)}
+  // Werkstätten vom Erfinder
+  SHOPS.forEach(sx=>{const x=sx-cam;if(x<-150||x>VW+150)return;const y=sy(th(sx));
+    g.fillStyle='#7a5c3e';g.fillRect(x-70,y-130,140,130);g.fillStyle='#55697e';g.beginPath();g.moveTo(x-82,y-128);g.lineTo(x,y-175);g.lineTo(x+82,y-128);g.fill();
+    g.fillStyle='#55697e';g.fillRect(x+36,y-190,16,40);
+    g.fillStyle='#ddd8';for(let i=0;i<3;i++){g.beginPath();g.arc(x+44+Math.sin(t*2+i)*6,y-200-i*16-(t*20%16),7+i*2,0,7);g.fill()}
+    g.fillStyle='#ffd23f';rr(x-58,y-122,116,26,8);g.fillStyle='#2b1b0e';g.font='800 17px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('Werkstatt 🔧',x,y-103);
+    g.fillStyle='#3d2b1a';g.beginPath();g.roundRect(x-22,y-74,44,74,[22,22,0,0]);g.fill();
+    g.fillStyle='#9ad4ff';g.fillRect(x-60,y-80,26,24);g.fillRect(x+34,y-80,26,24);
+    g.font='22px sans-serif';g.fillText('⚙️',x-47,y-61)});
+}
+function openShop(i){
+  mode='werkstatt';drag=null;ui();room.style.background='radial-gradient(circle at 50% 35%,#ffcf6b,#a0632a 75%)';room.classList.add('on');
+  const key=S.level+'-'+i;
+  if(S.shops.includes(key)){box.innerHTML='<div class="villain">🧑‍🔬</div><h2>Der Erfinder</h2><p>„Hallo Super Jonah! Ich bastle gerade an neuen Erfindungen. Komm im nächsten Level wieder! 🔧"</p><button class="big" id="back">Tschüss! 👋</button>';$('back').onclick=closeShop;return}
+  // Er hat jedes Mal andere Erfindungen da
+  const all=Object.keys(GADGETS).sort(()=>Math.random()-.5).slice(0,3);
+  box.innerHTML='<div class="villain">🧑‍🔬</div><h2>Der Erfinder</h2><p>„Hallo Super Jonah! Schau mal, was ich Neues erfunden habe! Such dir eins aus!"</p><div class="erf">'+all.map(k=>'<button data-g="'+k+'"><b>'+GADGETS[k].e+'</b>'+GADGETS[k].n+'<br><small>'+GADGETS[k].d+'</small></button>').join('')+'</div>'+(S.items.length>=4?'<p>🎒 Deine Tasche ist voll! (Höchstens 4 Erfindungen)</p>':'')+'<button class="big" id="back">Nichts nehmen</button>';
+  box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(S.items.length>=4)return;giveItem(b.dataset.g);S.shops.push(key);save();
+    box.innerHTML='<div class="villain">🧑‍🔬'+GADGETS[b.dataset.g].e+'</div><h2>Viel Glück!</h2><p>„Damit schaffst du den Erzfeind! Tipp unten auf '+GADGETS[b.dataset.g].e+', um sie einzusetzen."</p><button class="big" id="back">Danke! 👋</button>';$('back').onclick=closeShop});
+  $('back').onclick=closeShop;
+}
+function closeShop(){room.classList.remove('on');mode='laufen';ui();say('Weiter geht\'s! 🦸')}
+function giveItem(k,neu){S.items.push(k);save();renderItems(neu)}
+function renderItems(neu){
+  $('items').innerHTML=S.items.map((k,i)=>'<button data-i="'+i+'" class="'+(neu&&i===S.items.length-1?'neu':'')+'" aria-label="'+GADGETS[k].n+'">'+GADGETS[k].e+'</button>').join('');
+}
+$('items').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-i]');if(!b)return;e.preventDefault();useItem(+b.dataset.i)});
+let power=0;
+function useItem(i){
+  const k=S.items[i];if(!k)return;
+  const used=()=>{S.items.splice(i,1);save();renderItems()};
+  if(mode==='falle'&&T&&!T.end){
+    if(k==='dietrich'){used();say('🗝️ Klick! Der Super-Dietrich knackt alles!');trapHit(999);return}
+    if(k==='blitz'){used();power+=5;say('⚡ Blitz-Handschuh! Jetzt hau zu!');return}
+    if(k==='konfetti'){used();say('🎉 BUMM! Konfetti überall!');for(let j=0;j<4;j++)splitter(T.hx,80,['#ff4d6d','#ffd23f','#4caf50','#2e9be0'][j]);trapHit(45);return}
+    say('Das hilft hier nicht! Nimm etwas, das Käfig oder Ketten kaputt macht. 🗝️⚡🎉');return}
+  if(mode!=='kampf'||!F||F.end){say('Heb dir '+GADGETS[k].e+' für einen Kampf auf! 🥊');return}
+  const alive=F.es.filter(e=>e.hp>0);
+  if(k==='dietrich'){say('🗝️ Den Super-Dietrich brauchst du, wenn du gefangen bist!');return}
+  used();
+  if(k==='frost'){F.frozen=5;say('❄️ Frost-Kanone! Alle Gegner sind eingefroren!')}
+  else if(k==='schild'){F.shield=8;say('🛡️ Schutzschild an! Dir kann keiner was tun!')}
+  else if(k==='magnet'){alive.forEach((e,j)=>{e.x=clamp(F.h.x+F.h.dir*(70+j*28),40,VW-40);e.st='walk';e.t=1.6;e.y=0});shake=.3;say('🧲 Mega-Magnet! Alle zu mir!')}
+  else if(k==='blitz'){power+=5;say('⚡ Blitz-Handschuh! 5 super starke Schläge!')}
+  else if(k==='konfetti'){alive.forEach(e=>{for(let j=0;j<3;j++)splitter(e.x,e.y+60,['#ff4d6d','#ffd23f','#4caf50','#2e9be0'][j]);hurtFoe(e,25,0)});shake=.4;say('🎉 KONFETTI-BOMBE! BUMM!')}
+  else if(k==='heil'){F.me=Math.min(100,F.me+50);bars();say('❤️ Heil-Trank! Du bist wieder fit!')}
+}
+// Im Notfall schickt der Erfinder eine Erfindung mit der Drohne
+let drone=null;
+function sendDrone(k,x,base){drone={k,x:x+VW*.6,y:VH*.9,tx:x,t:0,base};say('🚁 Notfall! Der Erfinder schickt dir per Drohne: '+GADGETS[k].e+' '+GADGETS[k].n+'!')}
+function droneStep(dt,hx){if(!drone)return;drone.t+=dt;drone.tx=hx;const p=Math.min(1,drone.t/1.4);drone.x+=(drone.tx-drone.x)*Math.min(1,dt*4);drone.y=VH*.9*(1-p)+120*p;
+  if(drone.t>1.6){giveItem(drone.k,true);drone=null;say('🚁 Die Erfindung ist in deiner Hand! Tipp drauf und setz sie ein!')}}
+function drawDrone(ox,base){if(!drone)return;const x=drone.x-ox,y=(base?base:sy(S.y))-drone.y;
+  g.fillStyle='#55697e';rr(x-22,y-8,44,14,6);g.strokeStyle='#55697e';g.lineWidth=3;g.beginPath();g.moveTo(x-30,y-14);g.lineTo(x-10,y-14);g.moveTo(x+10,y-14);g.lineTo(x+30,y-14);g.stroke();
+  g.fillStyle='#ccc';g.fillRect(x-34+Math.sin(t*60)*4,y-17,16,3);g.fillRect(x+18-Math.sin(t*60)*4,y-17,16,3);
+  g.font='26px sans-serif';g.textAlign='center';g.fillText(GADGETS[drone.k].e,x,y+26)}
+
 // ---------- Die riesige Armee des Erzfeinds ----------
 // Manchmal rückt der Erzfeind draußen mit einer riesigen Armee an. Er steht ganz vorne und
 // schickt zuerst seine Gehilfen in Wellen los. Sind alle besiegt, kämpft er selbst.
@@ -575,7 +689,8 @@ function maybeArmy(dt){
 }
 function startArmy(){
   const n=30+S.level*5;
-  F={theo:{x:VW*.12,dir:1,t:1.5,p:0,walk:false},army:{left:n,total:n,phase:'intro',t:2.6,spawn:0,march:1},kidnap:false,helper:false,queue:[],es:[],h:{x:VW*.22,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss:false,extra:0};
+  drone=null;
+  F={theo:theoDa()?{x:VW*.12,dir:1,t:1.5,p:0,walk:false}:null,frozen:0,shield:0,sos:0,army:{left:n,total:n,phase:'intro',t:2.6,spawn:0,march:1},kidnap:false,helper:false,queue:[],es:[],h:{x:VW*.22,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss:false,extra:0};
   const b=mkFoe({k:'boss',n:Math.min(8,S.level-1)},1);b.max=b.hp;b.st='stand';b.dir=-1;b.x=VW*.66;F.bossE=b;
   drag=null;flying=false;target=null;mode='kampf';$('meName').textContent='Super Jonah';hud.classList.add('on');bars();ui();
   say('😱 Der Erzfeind kommt mit seiner RIESIGEN Armee!');
@@ -659,7 +774,8 @@ function out2(msg,lost){ // zurück in die Welt (ohne Tür)
 // Dort sitzt Super Jonah im Käfig, und der Erzfeind lädt den Vernichtungs-Strahl auf.
 // Schnell den Käfig kaputt hauen, dann den Erzfeind besiegen!
 let kidT=rnd(40,70),KD=null,T=null;
-const TH={x:90,y:0,walk:false};
+const THEO_HOME=95;
+const TH={x:THEO_HOME,y:0,walk:false,dir:1,st:'home'}; // home | kommt | dabei | geht
 function maybeKidnap(dt){
   kidT-=dt;if(kidT>0)return;
   if(S.x<800||S.x>9000||doors.some(d=>Math.abs(d.x-S.x)<160)){kidT=3;return}
@@ -675,7 +791,8 @@ function kidStep(dt){
 function startTrap(){
   // Zwei Fallen: der Vernichtungs-Strahl oder die Ketten über dem Säure-Becken
   const typ=Math.random()<.5?'strahl':'saeure';
-  T={typ,cage:100,charge:0,speed:1/Math.max(5,10-S.level*.45),shakeT:0,end:0,boom:0,hx:typ==='saeure'?VW*.42:VW*.3};
+  drone=null;
+  T={sos:0,typ,cage:100,charge:0,speed:1/Math.max(5,10-S.level*.45),shakeT:0,end:0,boom:0,hx:typ==='saeure'?VW*.42:VW*.3};
   mode='falle';hud.classList.add('on');ui();
   if(typ==='strahl'){$('meName').textContent='Käfig 🔒';$('enName').textContent='Vernichtungs-Strahl ☠️';say('😈 „Jetzt vernichte ich dich!" Hau schnell den Käfig kaputt! 👊🦶👀')}
   else{$('meName').textContent='Ketten ⛓️';$('enName').textContent='Säure 🧪';say('😈 „Ab in die Säure mit dir!" Spreng schnell die Ketten! 👊🦶👀')}
@@ -689,6 +806,8 @@ function trapHit(d){
 function trapStep(dt){
   T.shakeT=Math.max(0,T.shakeT-dt);if(T.end)return;
   T.charge+=T.speed*dt;trapBars();
+  droneStep(dt,T.hx);
+  if(!T.sos&&T.charge>.55&&T.cage>50){T.sos=1;if(Math.random()<.6)sendDrone('dietrich',T.hx)}
   if(T.charge>=1){T.end=1;T.boom=1;shake=.6;
     if(T.typ==='saeure'){say('PLATSCH! 🧪😵');for(let i=0;i<3;i++)splitter(T.hx,VH*.78-trapVatTop()+10,'#7dff3a');setTimeout(()=>goHome(false,'saeure'),1600)}
     else{say('ZZZAPP! 😵');setTimeout(()=>goHome(false),1600)}}
@@ -717,7 +836,7 @@ function drawTrap(){
   foe({kind:'gehilfe',dir:-1,st:'stand',hit:0},bx-80,base,.8);
   foe({kind:'boss',dir:-1,st:c>.75?'wind':'stand',hit:0,hue:(S.level-1)*40},bx,base,1.35);
   if(T.boom){g.strokeStyle='#c45bff';g.lineWidth=26;g.shadowColor='#fff';g.shadowBlur=30;g.beginPath();g.moveTo(cx-74,base-47);g.lineTo(0,base-60);g.stroke();g.shadowBlur=0}
-  drawFx(0,base);
+  drawFx(0,base);drawDrone(0,base);
   g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('Das Versteck des Erzfeinds 😈',VW/2,VH*.34);
 }
 function drawAcid(base,bx){
@@ -744,7 +863,7 @@ function drawAcid(base,bx){
   if(inAcid)T.charge+=.01;
   foe({kind:'gehilfe',dir:-1,st:'stand',hit:0},bx-80,base,.8);
   foe({kind:'boss',dir:-1,st:T.charge>.75&&!T.end?'wind':'stand',hit:0,hue:(S.level-1)*40},bx,base,1.35);
-  drawFx(0,base);
+  drawFx(0,base);drawDrone(0,base);
   g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('Das Versteck des Erzfeinds 😈',VW/2,VH*.34);
 }
 function goHome(won,how){
@@ -778,7 +897,7 @@ function riddleRoom(kid){
 function head(title){
   const hearts='❤️'.repeat(R.tries)+'🤍'.repeat(3-R.tries);
   return (R.kid?'<div class="villain">😈 '+R.op[1]+'⛓️ 🦹⚡</div><p><b>Erzfeind:</b> „Haha! Meine Blitz-Gehilfen haben '+R.op[0]+' für mich entführt! Löse mein Rätsel, sonst bleibt er bei mir!"</p>':'')+
-    '<h2>'+title+'</h2><div class="tries" aria-label="Versuche">'+hearts+'</div><button class="tip" id="tipBtn">💡 Theo fragen</button><p id="tipText"></p>';
+    '<h2>'+title+'</h2><div class="tries" aria-label="Versuche">'+hearts+'</div>'+(theoDa()?'<button class="tip" id="tipBtn">💡 Theo fragen</button><p id="tipText"></p>':'<p style="font-size:15px;opacity:.75">🧢 Theo ist nicht da. Ruf ihn mit dem Theo-Knopf, dann hilft er dir!</p>');
 }
 // Theo gibt einen Tipp – je nach Rätsel einen anderen
 box.addEventListener('click',e=>{if(e.target.closest('#tipBtn'))theoTipp()});
@@ -852,7 +971,7 @@ function winLevel(){
     $('again').onclick=()=>newLevel(was+1);
   }
 }
-function newLevel(n){S.level=n;S.done=[];S.x=150;S.y=0;S.vy=0;resetRocks();resetGangs();save();showStars();cur=-1;room.classList.remove('on');mode='laufen';ui();say('Level '+n+'! Los geht\'s, Super Jonah! 👉')}
+function newLevel(n){S.level=n;S.done=[];S.shops=[];TH.st='home';S.x=150;S.y=0;S.vy=0;resetRocks();resetGangs();save();showStars();cur=-1;room.classList.remove('on');mode='laufen';ui();say('Level '+n+'! Los geht\'s, Super Jonah! 👉')}
 
 // ---------- Auto-Update (wie bei JonahCraft) ----------
 // Schaut nach, ob online schon eine neuere Version liegt, und lädt dann frisch.
@@ -877,8 +996,8 @@ if(location.protocol==='https:'||location.protocol==='http:'){
 window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done,level:S.level}));
 function start(d){
   if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;if(d&&d.level)S.level=d.level;
-  resetRocks();resetGangs();resize();S.y=floorAt(S.x);showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
-  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
+  resetRocks();resetGangs();resize();S.y=floorAt(S.x);renderItems();showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
+  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,openShop,useItem,giveItem,sendDrone,get drone(){return drone},riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
