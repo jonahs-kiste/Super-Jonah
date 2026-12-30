@@ -79,7 +79,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 3;
+const GAME_VERSION = 4;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -326,7 +326,7 @@ function attack(k){
   if(k==='laser'){if(cdL>0)return;cdL=.3}
   pose=k;poseT=k==='laser'?.3:.2;hint.style.opacity=0;
   if(mode==='kampf'){fightAttack(k);return}
-  if(mode==='falle'){if(k==='laser')beam={x1:VW*.3+9,h:86,x2:VW*.3+60,t:.2};trapHit(k==='kick'?7:k==='punch'?5:3);return}
+  if(mode==='falle'){if(k==='laser'&&T)beam={x1:T.hx+9,h:86+trapLift(),x2:T.hx+60,t:.2};trapHit(k==='kick'?7:k==='punch'?5:3);return}
   const reach=k==='laser'?520:k==='kick'?85:72;
   // nächsten Stein vor Super Jonah suchen
   let best=null;
@@ -498,25 +498,37 @@ function kidStep(dt){
   else{S.y+=340*dt;KD.bx=S.x+38;KD.by=S.y;if(KD.t>1.5)startTrap()}
 }
 function startTrap(){
-  T={cage:100,charge:0,speed:1/Math.max(5,10-S.level*.45),shakeT:0,end:0,boom:0};
-  mode='falle';hud.classList.add('on');$('meName').textContent='Käfig 🔒';$('enName').textContent='Vernichtungs-Strahl ☠️';trapBars();ui();
-  say('😈 „Jetzt vernichte ich dich!" Hau schnell den Käfig kaputt! 👊🦶👀');
+  // Zwei Fallen: der Vernichtungs-Strahl oder die Ketten über dem Säure-Becken
+  const typ=Math.random()<.5?'strahl':'saeure';
+  T={typ,cage:100,charge:0,speed:1/Math.max(5,10-S.level*.45),shakeT:0,end:0,boom:0,hx:typ==='saeure'?VW*.42:VW*.3};
+  mode='falle';hud.classList.add('on');ui();
+  if(typ==='strahl'){$('meName').textContent='Käfig 🔒';$('enName').textContent='Vernichtungs-Strahl ☠️';say('😈 „Jetzt vernichte ich dich!" Hau schnell den Käfig kaputt! 👊🦶👀')}
+  else{$('meName').textContent='Ketten ⛓️';$('enName').textContent='Säure 🧪';say('😈 „Ab in die Säure mit dir!" Spreng schnell die Ketten! 👊🦶👀')}
+  trapBars();
 }
 function trapBars(){$('hpH').style.width=Math.max(0,T.cage)+'%';$('hpE').style.width=Math.min(100,T.charge*100)+'%'}
 function trapHit(d){
-  if(!T||T.end)return;T.cage-=d;T.shakeT=.15;splitter(VW*.3+50,60,'#c0c0c8');trapBars();
-  if(T.cage<=0){T.end=1;shake=.2;say('Käfig kaputt! Jetzt bist du dran, Erzfeind! 💥');setTimeout(()=>{T=null;startFight([{k:'boss',n:Math.min(8,S.level-1)}],{kidnap:true})},900)}
+  if(!T||T.end)return;T.cage-=d;T.shakeT=.15;splitter(T.hx+(T.typ==='saeure'?0:50),60+trapLift(),'#c0c0c8');trapBars();
+  if(T.cage<=0){T.end=1;shake=.2;say(T.typ==='saeure'?'Ketten gesprengt! Super Jonah springt raus! Jetzt bist du dran, Erzfeind! 💥':'Käfig kaputt! Jetzt bist du dran, Erzfeind! 💥');setTimeout(()=>{T=null;startFight([{k:'boss',n:Math.min(8,S.level-1)}],{kidnap:true})},900)}
 }
 function trapStep(dt){
   T.shakeT=Math.max(0,T.shakeT-dt);if(T.end)return;
   T.charge+=T.speed*dt;trapBars();
-  if(T.charge>=1){T.end=1;T.boom=1;shake=.6;say('ZZZAPP! 😵');setTimeout(()=>goHome(false),1600)}
+  if(T.charge>=1){T.end=1;T.boom=1;shake=.6;
+    if(T.typ==='saeure'){say('PLATSCH! 🧪😵');for(let i=0;i<3;i++)splitter(T.hx,VH*.78-trapVatTop()+10,'#7dff3a');setTimeout(()=>goHome(false,'saeure'),1600)}
+    else{say('ZZZAPP! 😵');setTimeout(()=>goHome(false),1600)}}
 }
+// Säure-Falle: wie hoch hängt Super Jonah gerade? (Füße über dem Boden)
+function trapVatTop(){return 95}
+function trapLift(){if(!T||T.typ!=='saeure')return 0;const base=VH*.78,start=Math.min(300,base-120);
+  if(T.end&&T.cage<=0)return 0;                       // befreit: steht auf dem Boden
+  return start+(trapVatTop()-30-start)*Math.min(1,T.charge)}
 function drawTrap(){
   const base=VH*.78,hx=VW*.3,cx=VW*.58,bx=VW*.8;
   g.fillStyle='#1a0d22';g.fillRect(0,0,VW,VH);
   g.fillStyle='#2e1a3d';for(let i=0;i<VW;i+=70){g.beginPath();g.moveTo(i,0);g.lineTo(i+35,60+((i/70)%2?20:55));g.lineTo(i+70,0);g.fill()}
   g.fillStyle='#120818';g.fillRect(0,base,VW,VH-base);
+  if(T.typ==='saeure'){drawAcid(base,bx);return}
   hero(hx,base,1,1,{cape:S.cape,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser',hurt:T.boom});
   if(T.cage>0){ // Käfig: je kaputter, desto weniger Stangen
     const ox=T.shakeT>0?Math.sin(t*90)*4:0,l=hx-60+ox,r=hx+60+ox,top=base-150,n=Math.max(2,Math.ceil(T.cage/14));
@@ -532,10 +544,36 @@ function drawTrap(){
   drawFx(0,base);
   g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('Das Versteck des Erzfeinds 😈',VW/2,VH*.24);
 }
-function goHome(won){
+function drawAcid(base,bx){
+  const hx=T.hx,lift=trapLift(),free=T.end&&T.cage<=0,inAcid=T.boom,vt=trapVatTop();
+  const fx=free?hx-120:hx,fy=inAcid?base-vt+40:base-lift;
+  // Seil und Rolle
+  g.fillStyle='#4a4a5a';g.fillRect(hx-60,8,120,14);g.beginPath();g.arc(hx,22,12,0,7);g.fill();
+  if(!free){g.strokeStyle='#c9a46a';g.lineWidth=4;g.beginPath();g.moveTo(hx,22);g.lineTo(hx,fy-110);g.stroke()}
+  // Säure-Becken
+  const vl=hx-95,vr=hx+95;
+  g.fillStyle='#7dff3a';g.fillRect(vl,base-vt+14,vr-vl,vt-14);
+  g.fillStyle='#b6ff8a';for(let i=0;i<7;i++){const bx2=vl+15+((i*53+t*40)%(vr-vl-30)),by2=base-vt+20+((t*60+i*17)%50);g.beginPath();g.arc(bx2,base-vt+18+Math.sin(t*5+i)*3,4+((i*3)%4),0,7);g.fill();g.globalAlpha=.6;g.beginPath();g.arc(bx2,by2,3,0,7);g.fill();g.globalAlpha=1}
+  g.fillStyle='#3d6b8a';g.fillRect(vl-10,base-vt,14,vt);g.fillRect(vr-4,base-vt,14,vt);g.fillRect(vl-10,base-10,vr-vl+20,10);
+  g.fillStyle='#fff';g.font='800 22px sans-serif';g.textAlign='center';g.fillText('☠️',hx,base-vt/2+20);
+  // Super Jonah hängt in Ketten
+  if(!inAcid||T.charge<1.15){
+    if(inAcid){g.save();g.beginPath();g.rect(0,0,VW,base-vt+14);g.clip()}
+    hero(fx,fy,1,1,{cape:S.cape,punch:free&&poseT>0&&pose==='punch',kick:free&&poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser',hurt:inAcid});
+    if(inAcid)g.restore();
+  }
+  if(!free&&!inAcid){const ox=T.shakeT>0?Math.sin(t*90)*4:0,n=Math.max(1,Math.ceil(T.cage/20));
+    g.strokeStyle='#a4a4b0';g.lineWidth=7;
+    for(let i=0;i<n;i++){const y=fy-20-i*17;g.beginPath();g.ellipse(fx+ox,y,24,7,0,0,7);g.stroke()}}
+  if(inAcid)T.charge+=.01;
+  foe({kind:'boss',dir:-1,st:T.charge>.75&&!T.end?'wind':'stand',hit:0,hue:(S.level-1)*40},bx,base,1.35);
+  drawFx(0,base);
+  g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('Das Versteck des Erzfeinds 😈',VW/2,VH*.24);
+}
+function goHome(won,how){
   hud.classList.remove('on');$('meName').textContent='Super Jonah';F=null;T=null;beam=null;parts=[];
   S.x=KD?KD.home:S.x;S.y=floorAt(S.x);S.vy=0;KD=null;cur=-1;mode='laufen';ui();
-  say(won?'Du bist entkommen! Der Erzfeind ist abgehauen! 💪⭐':'Der Strahl hat dich zurückgeschleudert! Zum Glück bist du ein Superheld! 💪');
+  say(won?'Du bist entkommen! Der Erzfeind ist abgehauen! 💪⭐':how==='saeure'?'Platsch! Zum Glück hält dein Superanzug die Säure aus! Beim nächsten Mal schaffst du es! 💪':'Der Strahl hat dich zurückgeschleudert! Zum Glück bist du ein Superheld! 💪');
 }
 
 // ---------- Rätsel ----------
@@ -642,7 +680,7 @@ window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done,level:S.level
 function start(d){
   if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;if(d&&d.level)S.level=d.level;
   resetRocks();resize();S.y=floorAt(S.x);showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
-  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
+  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},startTrap,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
