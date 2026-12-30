@@ -5,6 +5,9 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 3: Der Erzfeind entführt Super Jonah! Manchmal kommt er beim Laufen angeflogen und
+  bringt ihn in sein Versteck. Dort sitzt Super Jonah im Käfig, und der Erzfeind lädt den
+  Vernichtungs-Strahl ☠️ auf. Hau den Käfig schnell kaputt und besiege den Erzfeind! 😈🔒
 - 🆕 Version 2: Ganz viele Türen (15 pro Level)! Nach der Wiese kommen Berge, die Super Jonah
   hoch und runter läuft, und danach ein Schloss. 🏔️🏰
 - 👊🦶👀 Schlagen, Treten und Laser gehen immer, auch beim Laufen – damit zerschlägst du Steine.

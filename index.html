@@ -64,7 +64,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   <header><h1>Super Jonah</h1><div><span id="ver" style="font-size:14px;opacity:.85;margin-right:12px"></span><span id="stars">Level 1</span></div></header>
   <div id="game">
     <canvas id="c"></canvas>
-    <div id="hud"><div class="bar">Super Jonah<div><i id="hpH"></i></div></div><div class="bar r"><span id="enName">Gegner</span><div><i id="hpE"></i></div></div></div>
+    <div id="hud"><div class="bar"><span id="meName">Super Jonah</span><div><i id="hpH"></i></div></div><div class="bar r"><span id="enName">Gegner</span><div><i id="hpE"></i></div></div></div>
     <div id="hint">Wisch mit dem Finger, dann läuft Super Jonah! 👉</div>
     <button id="capeBtn" aria-label="Umhang wieder anziehen"><svg viewBox="0 0 60 60"><path d="M14 8h32l8 46c-8 4-36 4-44 0z" fill="#e3262d"/><text x="30" y="40" font-size="18" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">SJ</text></svg></button>
     <div id="moves">
@@ -79,7 +79,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 2;
+const GAME_VERSION = 3;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -123,7 +123,7 @@ addEventListener('resize',resize);
 const BY=()=>VH*.78+camY;               // Bildschirmhöhe des Bodens (Höhe 0)
 const say=s=>{hint.textContent=s;hint.style.opacity=1};
 function showStars(){$('stars').textContent='Level '+S.level+' · ⭐ '+S.done.filter(i=>i<NDOORS).length+' / '+NDOORS}
-function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));moves.classList.toggle('off',!(mode==='laufen'||mode==='kampf'))}
+function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));moves.classList.toggle('off',!(mode==='laufen'||mode==='kampf'||mode==='falle'))}
 
 // ---------- Figuren zeichnen ----------
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -257,6 +257,10 @@ function drawWorld(){
     const moving=(drag&&drag.moved)||target!==null||mode==='rein';
     hero(S.x-cam,sy(S.y),sc,S.dir,{cape:S.cape,walk:moving&&grounded,fly:flying&&!grounded,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser'});
   }
+  if(mode==='entf'&&KD){
+    hero(S.x-cam,sy(S.y),1,S.dir,{cape:S.cape,fly:KD.ph==='weg',hurt:KD.ph==='weg'});
+    foe({kind:'boss',dir:-1,st:'stand',hit:0,hue:(S.level-1)*40},KD.bx-cam,sy(KD.by),1.35);
+  }
   drawFx(cam,0);
 }
 // Laserstrahl und Steinsplitter (x in Welt, y als Höhe)
@@ -299,14 +303,16 @@ function tick(dt){
 }
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;tick(dt);
-  if(mode==='laufen')step(dt);
+  if(mode==='laufen'){step(dt);if(mode==='laufen')maybeKidnap(dt)}
   else if(mode==='auf'){openT=Math.min(1,openT+dt*2.2);if(openT>=1){mode='rein';inT=0}}
   else if(mode==='rein'){inT+=dt*1.6;walkT+=dt;if(inT>=1)enter(cur)}
   else if(mode==='kampf')fightStep(dt);
+  else if(mode==='entf')kidStep(dt);
+  else if(mode==='falle')trapStep(dt);
   cam+=((S.x-VW*.4)-cam)*Math.min(1,dt*6);cam=clamp(cam,0,Math.max(0,WORLD-VW));
-  camY+=(Math.max(0,S.y-VH*.42)-camY)*Math.min(1,dt*4);
+  if(mode!=='entf')camY+=(Math.max(0,S.y-VH*.42)-camY)*Math.min(1,dt*4);
   g.save();if(shake>0)g.translate(Math.sin(t*90)*6,0);
-  if(mode==='kampf'&&F)drawFight();else drawWorld();
+  if(mode==='kampf'&&F)drawFight();else if(mode==='falle'&&T)drawTrap();else drawWorld();
   g.restore();
   requestAnimationFrame(loop);
 }
@@ -314,12 +320,13 @@ function loop(now){
 // ---------- Schlagen, Treten, Laser (immer!) ----------
 function splitter(x,h,c){for(let i=0;i<14;i++)parts.push({x,h:h+rnd(5,35),vx:rnd(-220,220),vy:rnd(150,450),t:rnd(.5,.9),c:c||(i%2?'#8c8c96':'#a9a9b3')})}
 function attack(k){
-  if(!(mode==='laufen'||mode==='kampf'))return;
+  if(!(mode==='laufen'||mode==='kampf'||mode==='falle'))return;
   if(k==='punch'){if(cdP>0)return;cdP=.22}
   if(k==='kick'){if(cdK>0)return;cdK=.38}
   if(k==='laser'){if(cdL>0)return;cdL=.3}
   pose=k;poseT=k==='laser'?.3:.2;hint.style.opacity=0;
   if(mode==='kampf'){fightAttack(k);return}
+  if(mode==='falle'){if(k==='laser')beam={x1:VW*.3+9,h:86,x2:VW*.3+60,t:.2};trapHit(k==='kick'?7:k==='punch'?5:3);return}
   const reach=k==='laser'?520:k==='kick'?85:72;
   // nächsten Stein vor Super Jonah suchen
   let best=null;
@@ -396,15 +403,17 @@ function mkFoe(item){
     max:0,x:VW-140,y:0,vy:0,vx:0,dir:-1,st:'walk',t:1.4,hit:0,speed:f.speed*(1+(S.level-1)*.05),keep:f.keep,dmg:f.dmg*lv,hue:(item.n||0)*40,
     big:k==='boss',cycle:0};
 }
-function startFight(list){
-  F={queue:list.slice(1),e:mkFoe(list[0]),h:{x:110,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss:list[0]==='boss'||list[0].k==='boss'};
+function startFight(list,opt={}){
+  $('meName').textContent='Super Jonah';
+  F={kidnap:!!opt.kidnap,queue:list.slice(1),e:mkFoe(list[0]),h:{x:110,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss:list[0]==='boss'||list[0].k==='boss'};
+  if(F.kidnap)F.e.hp=Math.round(F.e.hp*.6);
   F.e.max=F.e.hp;mode='kampf';hud.classList.add('on');bars();ui();
-  say(F.boss?(S.level>=10?'Alle Erzfeinde auf einmal! 😱 Gib alles!':'Der Endkampf beginnt! 💥'):'Pass auf das ❗ auf und weich aus! 🥊');
+  if(F.kidnap)say('Jetzt zahlst du es ihm heim! 💥');else say(F.boss?(S.level>=10?'Alle Erzfeinde auf einmal! 😱 Gib alles!':'Der Endkampf beginnt! 💥'):'Pass auf das ❗ auf und weich aus! 🥊');
 }
 function bars(){$('enName').textContent=F.e.name;$('hpH').style.width=Math.max(0,F.me)+'%';$('hpE').style.width=Math.max(0,F.e.hp/F.e.max*100)+'%'}
 function hurtHero(d,from){
   if(F.hinv>0||F.end)return;F.me-=d;F.hinv=.7;shake=.18;F.h.x=clamp(F.h.x-Math.sign(from-F.h.x||1)*50,30,VW-30);bars();
-  if(F.me<=0){F.end=1;setTimeout(()=>out(false,'Autsch! Du bist rausgeflogen. Versuch es nochmal! 💪'),1000)}
+  if(F.me<=0){F.end=1;const kid=F.kidnap;setTimeout(()=>kid?goHome(false):out(false,'Autsch! Du bist rausgeflogen. Versuch es nochmal! 💪'),1000)}
 }
 function hurtFoe(d,kb){
   const e=F.e;if(F.end)return;e.hp-=d;e.hit=.15;e.x=clamp(e.x+kb,40,VW-40);
@@ -412,7 +421,7 @@ function hurtFoe(d,kb){
   splitter(e.x,e.y+60,'#ffd23f');bars();
   if(e.hp<=0){
     if(F.queue.length){const n=F.queue.shift();F.e=mkFoe(n);F.e.max=F.e.hp;F.e.x=VW-60;bars();say(F.e.name+' kommt! 😱 Noch '+(F.queue.length+1)+' Erzfeinde!');return}
-    F.end=1;setTimeout(()=>{if(F&&F.boss)winLevel();else out(true,'Gewonnen! '+F.e.name+' ist besiegt! ⭐')},1000)}
+    F.end=1;setTimeout(()=>{if(F&&F.kidnap)goHome(true);else if(F&&F.boss)winLevel();else out(true,'Gewonnen! '+F.e.name+' ist besiegt! ⭐')},1000)}
 }
 function fightAttack(k){
   const h=F.h,e=F.e,dx=e.x-h.x;h.dir=Math.sign(dx)||h.dir;
@@ -469,6 +478,64 @@ function drawFight(){
   drawFx(0,base);
   if(e.hit>0){g.font='800 34px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#ffd23f';g.fillText(pose==='kick'?'WUMMS!':pose==='laser'?'ZAPP!':'POW!',e.x,base-e.y-(e.big?190:150))}
   if(F.end){g.font='800 48px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(F.me>0?'GEWONNEN! 🎉':'K.O. 😵',VW/2,VH*.4)}
+}
+
+// ---------- Der Erzfeind entführt Super Jonah! ----------
+// Manchmal kommt er beim Laufen angeflogen, packt Super Jonah und bringt ihn in sein Versteck.
+// Dort sitzt Super Jonah im Käfig, und der Erzfeind lädt den Vernichtungs-Strahl auf.
+// Schnell den Käfig kaputt hauen, dann den Erzfeind besiegen!
+let kidT=rnd(40,70),KD=null,T=null;
+function maybeKidnap(dt){
+  kidT-=dt;if(kidT>0)return;
+  if(S.x<800||S.x>9000||doors.some(d=>Math.abs(d.x-S.x)<160)){kidT=3;return}
+  kidT=rnd(55,95);
+  KD={ph:'kommt',t:0,home:S.x,bx:S.x+VW,by:S.y+400};
+  mode='entf';drag=null;flying=false;target=null;ui();say('Oh nein! Der Erzfeind kommt! 😱');
+}
+function kidStep(dt){
+  KD.t+=dt;
+  if(KD.ph==='kommt'){const p=Math.min(1,KD.t/1.3);KD.bx=S.x+38+(1-p)*VW*.7;KD.by=S.y+(1-p)*400;if(p>=1){KD.ph='weg';KD.t=0;say('😈 „Hab ich dich, Super Jonah!"')}}
+  else{S.y+=340*dt;KD.bx=S.x+38;KD.by=S.y;if(KD.t>1.5)startTrap()}
+}
+function startTrap(){
+  T={cage:100,charge:0,speed:1/Math.max(5,10-S.level*.45),shakeT:0,end:0,boom:0};
+  mode='falle';hud.classList.add('on');$('meName').textContent='Käfig 🔒';$('enName').textContent='Vernichtungs-Strahl ☠️';trapBars();ui();
+  say('😈 „Jetzt vernichte ich dich!" Hau schnell den Käfig kaputt! 👊🦶👀');
+}
+function trapBars(){$('hpH').style.width=Math.max(0,T.cage)+'%';$('hpE').style.width=Math.min(100,T.charge*100)+'%'}
+function trapHit(d){
+  if(!T||T.end)return;T.cage-=d;T.shakeT=.15;splitter(VW*.3+50,60,'#c0c0c8');trapBars();
+  if(T.cage<=0){T.end=1;shake=.2;say('Käfig kaputt! Jetzt bist du dran, Erzfeind! 💥');setTimeout(()=>{T=null;startFight([{k:'boss',n:Math.min(8,S.level-1)}],{kidnap:true})},900)}
+}
+function trapStep(dt){
+  T.shakeT=Math.max(0,T.shakeT-dt);if(T.end)return;
+  T.charge+=T.speed*dt;trapBars();
+  if(T.charge>=1){T.end=1;T.boom=1;shake=.6;say('ZZZAPP! 😵');setTimeout(()=>goHome(false),1600)}
+}
+function drawTrap(){
+  const base=VH*.78,hx=VW*.3,cx=VW*.58,bx=VW*.8;
+  g.fillStyle='#1a0d22';g.fillRect(0,0,VW,VH);
+  g.fillStyle='#2e1a3d';for(let i=0;i<VW;i+=70){g.beginPath();g.moveTo(i,0);g.lineTo(i+35,60+((i/70)%2?20:55));g.lineTo(i+70,0);g.fill()}
+  g.fillStyle='#120818';g.fillRect(0,base,VW,VH-base);
+  hero(hx,base,1,1,{cape:S.cape,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser',hurt:T.boom});
+  if(T.cage>0){ // Käfig: je kaputter, desto weniger Stangen
+    const ox=T.shakeT>0?Math.sin(t*90)*4:0,l=hx-60+ox,r=hx+60+ox,top=base-150,n=Math.max(2,Math.ceil(T.cage/14));
+    g.strokeStyle='#a4a4b0';g.lineWidth=6;g.beginPath();g.moveTo(l,top);g.lineTo(r,top);g.moveTo(l,base);g.lineTo(r,base);
+    for(let i=0;i<n;i++){const x=l+(r-l)*i/(n-1);g.moveTo(x,top);g.lineTo(x,base)}g.stroke();
+  }
+  // Vernichtungs-Kanone
+  g.fillStyle='#4a4a5a';rr(cx-30,base-70,70,70,10);g.fillRect(cx-70,base-58,50,22);
+  const c=T.charge,glow=g.createRadialGradient(cx-74,base-47,2,cx-74,base-47,10+c*30);glow.addColorStop(0,'#fff');glow.addColorStop(1,'rgba(160,40,255,0)');
+  g.fillStyle=glow;g.beginPath();g.arc(cx-74,base-47,10+c*30,0,7);g.fill();
+  foe({kind:'boss',dir:-1,st:c>.75?'wind':'stand',hit:0,hue:(S.level-1)*40},bx,base,1.35);
+  if(T.boom){g.strokeStyle='#c45bff';g.lineWidth=26;g.shadowColor='#fff';g.shadowBlur=30;g.beginPath();g.moveTo(cx-74,base-47);g.lineTo(0,base-60);g.stroke();g.shadowBlur=0}
+  drawFx(0,base);
+  g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('Das Versteck des Erzfeinds 😈',VW/2,VH*.24);
+}
+function goHome(won){
+  hud.classList.remove('on');$('meName').textContent='Super Jonah';F=null;T=null;beam=null;parts=[];
+  S.x=KD?KD.home:S.x;S.y=floorAt(S.x);S.vy=0;KD=null;cur=-1;mode='laufen';ui();
+  say(won?'Du bist entkommen! Der Erzfeind ist abgehauen! 💪⭐':'Der Strahl hat dich zurückgeschleudert! Zum Glück bist du ein Superheld! 💪');
 }
 
 // ---------- Rätsel ----------
@@ -575,7 +642,7 @@ window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done,level:S.level
 function start(d){
   if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;if(d&&d.level)S.level=d.level;
   resetRocks();resize();S.y=floorAt(S.x);showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
-  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,get VW(){return VW},get K(){return K},get cam(){return cam}};
+  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
