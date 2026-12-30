@@ -82,6 +82,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <div id="hint">Wisch mit dem Finger, dann läuft Super Jonah! 👉</div>
     <button id="capeBtn" aria-label="Umhang wieder anziehen"><svg viewBox="0 0 60 60"><path d="M14 8h32l8 46c-8 4-36 4-44 0z" fill="#e3262d"/><text x="30" y="40" font-size="18" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">SJ</text></svg></button>
     <button id="theoBtn">🧢 Theo<br>rufen</button>
+    <button id="heroBtn" class="tip" style="position:absolute;left:12px;top:224px;display:none;z-index:4;margin:0">🌀 Helden<br>rufen</button>
     <div id="items"></div>
     <div id="moves">
       <button id="mPunch"><b>👊</b>Schlagen</button>
@@ -97,7 +98,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 15;
+const GAME_VERSION = 16;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -151,7 +152,7 @@ addEventListener('resize',resize);
 const BY=()=>VH*.78+camY;               // Bildschirmhöhe des Bodens (Höhe 0)
 const say=s=>{hint.textContent=s;hint.style.opacity=1};
 function showStars(){$('stars').textContent='Level '+S.level+' · ⭐ '+S.done.filter(i=>i<NDOORS).length+' / '+NDOORS}
-function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const hq=mode==='innen'&&IN&&IN.typ==='hq',act=mode==='laufen'||mode==='kampf'||mode==='falle'||hq;moves.classList.toggle('off',!act||!!(IN&&IN.lift));$('items').style.display=act&&!hq?'flex':'none';$('theoBtn').classList.toggle('off',!(mode==='laufen'||mode==='kampf'));$('exitBtn').style.display=mode==='innen'&&IN&&(IN.typ!=='hq'||IN.room!=null)&&!IN.lift?'block':'none';$('exitBtn').textContent=IN&&IN.typ==='hq'?'🚪 In den Flur':'🚪 Raus';if(typeof TH!=='undefined')$('theoBtn').innerHTML=(mode==='kampf'&&F?F.theo&&!F.theo.leaving:TH.st==='dabei'||TH.st==='kommt')?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
+function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const hq=mode==='innen'&&IN&&IN.typ==='hq',act=mode==='laufen'||mode==='kampf'||mode==='falle'||hq;moves.classList.toggle('off',!act||!!(IN&&IN.lift));$('items').style.display=act&&!hq?'flex':'none';$('theoBtn').classList.toggle('off',!(mode==='laufen'||mode==='kampf'));$('exitBtn').style.display=mode==='innen'&&IN&&IN.typ!=='helden'&&!IN.warp&&(IN.typ!=='hq'||IN.room!=null)&&!IN.lift?'block':'none';if(typeof F!=='undefined')$('heroBtn').style.display=mode==='kampf'&&F&&(F.army||(F.boss&&S.level>=10))&&!F.allies&&!F.end?'block':'none';$('exitBtn').textContent=IN&&IN.typ==='hq'?'🚪 In den Flur':'🚪 Raus';if(typeof TH!=='undefined')$('theoBtn').innerHTML=(mode==='kampf'&&F?F.theo&&!F.theo.leaving:TH.st==='dabei'||TH.st==='kommt')?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
 
 // ---------- Figuren zeichnen ----------
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -580,8 +581,9 @@ function fightStep(dt){
   if(F.army&&armyStep(dt))return;
   const alive=F.es.filter(e=>e.hp>0);
   if(!v){const n=alive.reduce((a,e)=>!a||Math.abs(e.x-h.x)<Math.abs(a.x-h.x)?e:a,null);if(n)h.dir=Math.sign(n.x-h.x)||1}
-  if(F.frozen<=0)alive.forEach(e=>foeAI(e,dt));
+  if(F.frozen<=0)alive.forEach(e=>{if(e.fz>0){e.fz-=dt;return}foeAI(e,dt)});
   if(F.theo)theoFight(dt);
+  alliesStep(dt);
   // Gegner nicht übereinander stapeln
   for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){const a=alive[i],b=alive[j],d=b.x-a.x;if(Math.abs(d)<40&&a.st!=='jump'&&b.st!=='jump'){const p=(40-Math.abs(d))/2*Math.sign(d||1);a.x=clamp(a.x-p,40,VW-40);b.x=clamp(b.x+p,40,VW-40)}}
 }
@@ -597,7 +599,8 @@ function drawFight(){
   g.fillStyle='#0004';g.beginPath();F.es.forEach(e=>{if(!e.dead)g.ellipse(e.x,base,e.small?22:30,7,0,0,7)});g.ellipse(h.x,base,24,6,0,0,7);g.fill();
   F.es.forEach(e=>{if(e.dead&&e.y<-200)return;foe(e,e.x,base-e.y,e.big?1.35:e.small?.8:1)});
   const moving=drag&&drag.moved;
-  if(F.frozen>0)F.es.forEach(e=>{if(e.hp>0){g.fillStyle='rgba(160,220,255,.55)';rr(e.x-(e.big?40:28),base-e.y-(e.big?170:e.small?100:125),e.big?80:56,e.big?170:e.small?100:125,14)}});
+  F.es.forEach(e=>{if(e.hp>0&&(F.frozen>0||e.fz>0)){g.fillStyle='rgba(160,220,255,.55)';rr(e.x-(e.big?40:28),base-e.y-(e.big?170:e.small?100:125),e.big?80:56,e.big?170:e.small?100:125,14)}});
+  drawAllies(base);
   if(F.theo)theo(F.theo.x,base-(F.theo.y||0),1,F.theo.dir,{walk:F.theo.walk,punch:F.theo.p>0,fly:(F.theo.y||0)>8});
   if(F.shield>0){g.strokeStyle='rgba(90,200,255,.9)';g.lineWidth=5;g.fillStyle='rgba(90,200,255,.18)';g.beginPath();g.ellipse(h.x,base-h.y-55,48,68,0,0,7);g.fill();g.stroke()}
   drawDrone(0,base);
@@ -720,6 +723,10 @@ function inventor(x,y){ // der Erfinder sitzt hinter dem Tisch und bastelt
 }
 function insideStep(dt){
   IN.t+=dt;IN.msgT-=dt;if(IN.dw)IN.dw*=Math.pow(.02,dt);
+  if(IN.warp){IN.warp.t+=dt;if(IN.warp.t>=1.4){const to=IN.warp.to;hint.style.opacity=0;
+    if(to==='helden'){IN={typ:'helden',t:0,hits:[],msg:null,msgT:0};inSay('lina','Hallo Super Jonah! Willkommen in der Helden-Basis! 🌟')}
+    else{IN={typ:'hq',t:5,s1:1,hits:[],msg:null,msgT:0,dw:0,x:HQ_ROOM*5+200,fx:2220,room:5,dir:1,cam:HQ_ROOM*5+HQ_ROOM/2-VW/2};inSay('hero','Zurück im Hauptquartier! 🛰️')}
+    ui()}return}
   if(IN.lift){IN.lift.t+=dt;if(IN.lift.t>=2.2){const to=IN.lift.to;hint.style.opacity=0;
     IN=to==='hq'?{typ:'hq',t:0,hits:[],msg:null,msgT:0,dw:0,x:0,fx:HQ_LIFT+90,room:null,dir:1,cam:0}:{typ:'theo',t:0,hits:[],msg:null,msgT:0,home:TH.st==='home',back:1,schrank:-1};ui();
     if(to==='theo')inSay('hero','Wieder oben! ⬆️')}return}
@@ -743,12 +750,13 @@ function insideStep(dt){
       const lo=r0-20,hi=r0+HQ_ROOM+20-VW;
       IN.cam=hi<lo?r0+HQ_ROOM/2-VW/2:clamp(IN.cam+((IN.x-VW*.45)-IN.cam)*Math.min(1,dt*6),lo,hi);
     }
-  }else{
+  }else if(IN.typ==='theo'){
     if(IN.t>.4&&!IN.s1&&!IN.back){IN.s1=1;inSay(IN.home?'theo':'hero',IN.home?'Hallo Super Jonah! Soll ich mitkommen? Tipp mich an!':TH.st==='dabei'?'Theo ist ja schon bei mir! 😄':'Theo ist gerade nicht zu Hause.')}
   }
 }
 function drawInside(){
   const base=VH*.8;IN.hits=[];
+  if(IN.warp)return drawWarp();
   if(IN.typ==='werkstatt'){
     g.fillStyle='#8a6a4a';g.fillRect(0,0,VW,base);g.fillStyle='#7a5c3e';for(let x=0;x<VW;x+=46)g.fillRect(x,0,3,base);
     g.fillStyle='#5a4030';g.fillRect(0,base,VW,VH-base);
@@ -773,6 +781,7 @@ function drawInside(){
     if(TH.st==='dabei')theo(VW*.04+20,base,1,1,{});
     if(IN.msg&&IN.msgT>0){if(IN.msg.who==='hero')bubble(VW*.09,base-110,IN.msg.text);else bubble(tx,ty-120,IN.msg.text)}
   }else if(IN.typ==='hq')drawHQ(base);
+  else if(IN.typ==='helden')drawHelden(base);
   else{
     g.fillStyle='#bfe3ff';g.fillRect(0,0,VW,base);g.fillStyle='#a9d6fb';for(let x=0;x<VW;x+=60)for(let y=20;y<base;y+=60){g.beginPath();g.arc(x+30,y,6,0,7);g.fill()}
     g.fillStyle='#c48a4a';g.fillRect(0,base,VW,VH-base);g.fillStyle='#b07a3e';for(let x=0;x<VW;x+=70)g.fillRect(x,base,3,VH-base);
@@ -789,6 +798,88 @@ function drawInside(){
     if(IN.msg&&IN.msgT>0){if(IN.msg.who==='theo')bubble(IN.home?VW*.5:VW*.16,base-120,IN.msg.text,true);else bubble(VW*.09,base-110,IN.msg.text)}
   }
 }
+// ---------- Die anderen Superhelden: Blitz-Lina, Frosti, Felsbrocken-Ben ----------
+const HELDEN={
+  lina:{n:'Blitz-Lina',e:'⚡',suit:'#ffd23f',cape:'#2e9be0',hair:'#8b4513',s:1,txt:'Ich bin super schnell und haue ganz oft hintereinander zu! ⚡'},
+  frosti:{n:'Frosti',e:'❄️',suit:'#8fd0ff',cape:'#ffffff',hair:'#f0f8ff',s:1,txt:'Ich schieße Eis und friere jeden Gegner ein! ❄️'},
+  ben:{n:'Felsbrocken-Ben',e:'🪨',suit:'#8c7b6b',cape:null,hair:'#3d2b1a',s:1.18,txt:'Ich bin super stark und werfe riesige Steine! 🪨'}
+};
+function ally(k,x,y,dir,o={}){
+  const H=HELDEN[k],sw=o.walk?Math.sin(walkT*14+(k.length)):0,s=H.s;
+  g.save();g.translate(x,y);g.scale(dir*s,s);g.lineCap='round';
+  if(H.cape){g.fillStyle=H.cape;g.beginPath();g.moveTo(-6,-62);g.lineTo(-24-(o.walk?8:0),-6+Math.sin(t*8)*4);g.lineTo(-2,-4);g.lineTo(6,-60);g.closePath();g.fill()}
+  g.strokeStyle=H.suit;g.lineWidth=10;g.beginPath();g.moveTo(-5,-30);g.lineTo(-5+sw*10,-5);g.moveTo(5,-30);g.lineTo(5-sw*10,-5);g.stroke();
+  g.fillStyle=H.suit;rr(-17,-68,34,42,12);
+  g.save();g.scale(dir,1);g.font='15px sans-serif';g.textAlign='center';g.fillText(H.e,0,-41);g.restore();
+  g.strokeStyle=H.suit;g.lineWidth=9;g.beginPath();if(o.punch){g.moveTo(10,-58);g.lineTo(44,-58)}else{g.moveTo(10,-60);g.lineTo(14+sw*8,-36)}g.moveTo(-10,-60);g.lineTo(-14-sw*8,-36);g.stroke();
+  g.fillStyle='#ffd2a8';g.beginPath();g.arc(0,-85,18,0,7);g.fill();
+  g.fillStyle=H.hair;
+  if(k==='lina'){g.beginPath();g.arc(-2,-89,18,Math.PI*1.02,Math.PI*1.9);g.fill();g.beginPath();g.ellipse(-20,-80+Math.sin(t*10)*2,6,14,.4,0,7);g.fill()}
+  else if(k==='frosti'){for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(i*7-5,-98);g.lineTo(i*7,-112);g.lineTo(i*7+5,-98);g.fill()}}
+  else{g.beginPath();g.arc(0,-92,18,Math.PI,0);g.fill()}
+  g.fillStyle='#2b1b0e';g.fillRect(-8,-92,20,6);g.fillStyle='#fff';g.beginPath();g.arc(8,-89,2.5,0,7);g.fill(); // Maske
+  g.strokeStyle='#2b1b0e';g.lineWidth=2.5;g.beginPath();g.arc(7,-78,5,0.2,1.4);g.stroke();
+  g.restore();
+}
+function drawPortal(x,y,rx,ry){
+  for(let i=6;i>0;i--){g.fillStyle='hsla('+((t*120+i*40)%360)+',85%,'+(40+i*6)+'%,'+(.25+i*.1)+')';g.beginPath();g.ellipse(x,y,rx*i/6,ry*i/6,t*(i%2?1.5:-1.2),0,7);g.fill()}
+  g.strokeStyle='#8a7b6b';g.lineWidth=12;g.beginPath();g.ellipse(x,y,rx+8,ry+8,0,0,7);g.stroke();
+  g.fillStyle='#fff';for(let i=0;i<5;i++){const a=t*3+i*1.26;g.beginPath();g.arc(x+Math.cos(a)*rx*.6,y+Math.sin(a)*ry*.6,3,0,7);g.fill()}
+}
+function drawWarp(){ // durchs Portal reisen
+  const p=IN.warp.t/1.4;g.fillStyle='#120a2e';g.fillRect(0,0,VW,VH);
+  drawPortal(VW/2,VH/2,VW*.2+p*VW*.6,VH*.25+p*VH*.6);
+  g.globalAlpha=Math.max(0,p*2-1);g.fillStyle='#fff';g.fillRect(0,0,VW,VH);g.globalAlpha=1;
+  g.fillStyle='#fff';g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillText(IN.warp.to==='helden'?'🌀 Ab zur Helden-Basis …':'🌀 Zurück ins Hauptquartier …',VW/2,VH*.15);
+}
+function drawHelden(base){
+  const sky=g.createLinearGradient(0,0,0,base);sky.addColorStop(0,'#5b3fb0');sky.addColorStop(1,'#ffb36b');g.fillStyle=sky;g.fillRect(0,0,VW,VH);
+  g.fillStyle='#fff';for(let i=0;i<40;i++){g.globalAlpha=.4+.4*Math.sin(t*2+i);g.beginPath();g.arc((i*137)%VW,(i*71)%(base*.6),1.6,0,7);g.fill()}g.globalAlpha=1;
+  for(let i=0;i<5;i++)cloud(((i*260+t*12)%(VW+300))-150,base*.25+(i%2)*50,.9);
+  // schwebende Insel
+  g.fillStyle='#7a5c3e';g.beginPath();g.moveTo(-20,base);g.lineTo(VW+20,base);g.lineTo(VW*.75,VH);g.lineTo(VW*.25,VH);g.fill();
+  g.fillStyle='#5ec443';g.fillRect(-20,base-6,VW+40,14);
+  g.fillStyle='#ffd23f';rr(VW/2-130,22,260,34,12);g.fillStyle='#3a1f6e';g.font='800 20px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('🌟 Helden-Basis 🌟',VW/2,46);
+  const px=VW*.12;drawPortal(px,base-110,52,90);g.fillStyle='#fff';g.font='800 13px "Baloo 2",sans-serif';g.fillText('Zurück',px,base+22);
+  IN.hits.push({x:px,y:base-110,r:80,act:()=>{IN.warp={t:0,to:'hq'};IN.msg=null;ui()}});
+  hero(VW*.26,base,1,1,{cape:S.cape});
+  const pos={lina:VW*.46,frosti:VW*.63,ben:VW*.82};
+  Object.keys(HELDEN).forEach(k=>{const x=pos[k],bob=Math.sin(t*2+x)*2;ally(k,x,base+bob,-1,{});
+    g.fillStyle='#fff';g.font='800 13px "Baloo 2",sans-serif';g.fillText(HELDEN[k].e+' '+HELDEN[k].n,x,base+22,VW*.17);
+    IN.hits.push({x,y:base-60,r:55,act:()=>inSay(k,HELDEN[k].txt+(k==='ben'?' Ruf uns, wenn die Armee kommt!':''))})});
+  if(IN.msg&&IN.msgT>0){const w=IN.msg.who;bubble(w==='hero'?VW*.26:pos[w]||VW/2,base-125,IN.msg.text,w!=='hero'&&w!=='lina')}
+}
+// Im Kampf: die Helden kommen durchs Portal und helfen
+$('heroBtn').onclick=()=>{
+  if(mode!=='kampf'||!F||F.allies||F.end)return;
+  F.portal=1.8;F.allies=['lina','frosti','ben'].map((k,i)=>({k,x:-30-i*40,y:0,dir:1,t:1+i*.4,p:0,walk:true,arr:true}));F.ashots=[];
+  say('🌀 Das Portal geht auf! Blitz-Lina, Frosti und Felsbrocken-Ben kommen zu Hilfe!');ui();
+};
+function alliesStep(dt){
+  if(!F.allies)return;F.portal=Math.max(0,(F.portal||0)-dt);
+  const alive=F.es.filter(e=>e.hp>0);
+  F.allies.forEach(a=>{a.p=Math.max(0,a.p-dt);
+    if(a.arr){a.x+=260*dt;a.walk=true;if(a.x>50)a.arr=false;return}
+    if(!alive.length){a.walk=false;return}
+    const n=alive.reduce((b,e)=>Math.abs(e.x-a.x)<Math.abs(b.x-a.x)?e:b),dx=n.x-a.x,d=Math.abs(dx);a.dir=Math.sign(dx)||a.dir;a.t-=dt;
+    if(a.k==='lina'){if(d>50){a.x+=Math.sign(dx)*380*dt;a.walk=true}else{a.walk=false;if(a.t<=0){a.t=.35;a.p=.15;hurtFoe(n,3,a.dir*15)}}}
+    else if(a.k==='frosti'){if(d>380){a.x+=Math.sign(dx)*160*dt;a.walk=true}else{a.walk=false;if(a.t<=0){a.t=2.4;a.p=.25;F.ashots.push({x:a.x+a.dir*30,h:58,v:a.dir*520,k:'eis'})}}}
+    else{if(d>320){a.x+=Math.sign(dx)*120*dt;a.walk=true}else{a.walk=false;if(a.t<=0){a.t=1.8;a.p=.3;F.ashots.push({x:a.x+a.dir*30,h:90,v:a.dir*420,vy:120,k:'stein'})}}}
+    a.x=clamp(a.x,30,VW-30);
+  });
+  F.ashots.forEach(s=>{s.x+=s.v*dt;if(s.vy!==undefined){s.h+=s.vy*dt;s.vy-=300*dt;if(s.h<20)s.h=20}
+    const hit=alive.find(e=>Math.abs(e.x-s.x)<30&&e.y<s.h+20);
+    if(hit){s.dead=1;if(s.k==='eis'){hit.fz=2;hurtFoe(hit,4,Math.sign(s.v)*10)}else{hurtFoe(hit,10,Math.sign(s.v)*70);shake=.2}}});
+  F.ashots=F.ashots.filter(s=>!s.dead&&s.x>-30&&s.x<VW+30);
+}
+function drawAllies(base){
+  if(!F.allies)return;
+  if(F.portal>0){g.globalAlpha=Math.min(1,F.portal);drawPortal(36,base-90,40,80);g.globalAlpha=1}
+  F.ashots.forEach(s=>{if(s.k==='eis'){g.fillStyle='#bfe9ff';g.beginPath();g.moveTo(s.x+Math.sign(s.v)*18,base-s.h);g.lineTo(s.x,base-s.h-8);g.lineTo(s.x-Math.sign(s.v)*14,base-s.h);g.lineTo(s.x,base-s.h+8);g.fill()}
+    else{g.fillStyle='#8c8c96';g.beginPath();g.arc(s.x,base-s.h,14,0,7);g.fill();g.fillStyle='#a9a9b3';g.beginPath();g.arc(s.x-4,base-s.h-4,5,0,7);g.fill()}});
+  F.allies.forEach(a=>ally(a.k,a.x,base,a.dir,{walk:a.walk,punch:a.p>0}));
+}
+
 // ---------- Fahrstuhl und Hauptquartier unter der Erde ----------
 // Der Schrank in Theos Zimmer – dahinter versteckt sich der Fahrstuhl
 function drawSchrank(x,base){
@@ -853,7 +944,7 @@ function drawLiftRide(){ // Fahrt durch den Schacht
   g.font='800 18px "Baloo 2",sans-serif';g.fillText(down?'Tiefe: '+Math.round(p*100)+' m':'',cx,VH*.18+30);
 }
 // Das Hauptquartier hat mehrere Räume nebeneinander
-const HQ_ROOM=700,HQ_ROOMS=['Eingangshalle','Kommandozentrale','Überwachungsraum','Trainingsraum','Pokal-Raum'],HQ_W=HQ_ROOM*HQ_ROOMS.length,HQ_LIFT=150,HQ_DUMMY=HQ_ROOM*3+420;
+const HQ_ROOM=700,HQ_ROOMS=['Eingangshalle','Kommandozentrale','Überwachungsraum','Trainingsraum','Pokal-Raum','Portal-Raum'],HQ_W=HQ_ROOM*HQ_ROOMS.length,HQ_LIFT=150,HQ_DUMMY=HQ_ROOM*3+420;
 const zoneName=x=>({wiese:'Wiese 🌼',berge:'Berge ⛰️',schloss:'Schloss 🏰'})[zone(x)];
 function hqScreens(){ // was die Überwachungs-Bildschirme gerade zeigen
   const list=doors.map((d,i)=>[d,i]).filter(([d])=>d.kind==='entfuehrt').map(([d,i])=>{const op=victimFor(i),ok=S.done.includes(i);
@@ -881,7 +972,7 @@ function hqGo(x,text){ // vom Überwachungsraum direkt hinfliegen
   if(TH.st==='dabei')TH.x=S.x-60;cam=clamp(S.x-VW*.4,0,WORLD-VW);ui();say('🦸 Super Jonah fliegt los! '+text);
 }
 // Der Flur: Fahrstuhl und Türen zu den Räumen
-const FLUR_W=2500,FLUR_DOORS=[{x:620,r:1,e:'🖥️'},{x:1020,r:2,e:'📺'},{x:1420,r:3,e:'🥊'},{x:1820,r:4,e:'🏆'},{x:2220,r:5,e:'🌀',locked:true,name:'Portal-Raum'}];
+const FLUR_W=2500,FLUR_DOORS=[{x:620,r:1,e:'🖥️'},{x:1020,r:2,e:'📺'},{x:1420,r:3,e:'🥊'},{x:1820,r:4,e:'🏆'},{x:2220,r:5,e:'🌀'}];
 function drawFlur(base){
   const c=IN.cam,sx=x=>x-c;
   g.fillStyle='#22324f';g.fillRect(0,0,VW,base);
@@ -929,7 +1020,7 @@ function drawHQ(base){
     g.fillStyle='#4a5a7a';rr(x+w/2-90,base-60,180,60,10);g.fillStyle='#ff3b3b';g.beginPath();g.arc(x+w/2-50,base-40,8,0,7);g.fill();g.fillStyle='#7dffb0';g.beginPath();g.arc(x+w/2,base-40,8,0,7);g.fill();g.fillStyle='#ffd23f';g.beginPath();g.arc(x+w/2+50,base-40,8,0,7);g.fill()}}
   // Raum 3: Überwachungsraum mit vielen Bildschirmen von draußen
   {const scr=hqScreens(),cols=VW<640?2:3,w=Math.min(190,(Math.min(HQ_ROOM,VW)-60)/cols-16),h=Math.min(118,base*(cols===2?.2:.26)),tw=cols*(w+16),x0=clamp(sx(HQ_ROOM*2+HQ_ROOM/2),tw/2+6,Math.max(tw/2+6,VW-tw/2-6))-tw/2+8,y0=base*.16;
-   if(x0<VW&&x0+cols*(w+16)>0){scr.forEach((m,i)=>drawMonitor(x0+(i%cols)*(w+16),y0+Math.floor(i/cols)*(h+22),w,h,m));
+   if(IN.room===2&&x0<VW&&x0+cols*(w+16)>0){scr.forEach((m,i)=>drawMonitor(x0+(i%cols)*(w+16),y0+Math.floor(i/cols)*(h+22),w,h,m));
     g.fillStyle='#4a5a7a';g.fillRect(x0,base-70,cols*(w+16)-16,14);g.fillStyle='#3a4d73';g.fillRect(x0+20,base-56,12,56);g.fillRect(x0+cols*(w+16)-48,base-56,12,56);
     g.fillStyle='#ffe9a8';g.font='800 14px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('🚨 Alarm antippen = sofort hinfliegen!',x0+(cols*(w+16)-16)/2,y0+Math.ceil(scr.length/cols)*(h+22)+10)}}
   // Raum 4: Trainingsraum
@@ -944,6 +1035,10 @@ function drawHQ(base){
    g.textAlign='center';
    if(n>0){g.font='34px sans-serif';for(let i=0;i<n;i++){const r=Math.floor(i/3),c2=i%3;g.fillText('🏆',x+w*(c2+.5)/3,base-96-r*90)}}
    else{g.font='600 15px "Baloo 2",sans-serif';g.fillStyle='#ffe9a8';g.fillText('Noch keine Pokale – besiege den Erzfeind!',x+w/2,base-110,w)}}
+  // Raum 6: Portal-Raum mit dem wirbelnden Portal zur Helden-Basis
+  {const x=sx(HQ_ROOM*5+HQ_ROOM/2);if(x>-200&&x<VW+200){drawPortal(x,base-120,70,110);
+   g.fillStyle='#ffe9a8';g.font='800 15px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('🌀 Tipp aufs Portal: ab zur Helden-Basis!',x,base+20);
+   IN.hits.push({x,y:base-120,r:100,act:()=>{IN.warp={t:0,to:'helden'};IN.msg=null;ui()}})}}
   drawFx(c,base);
   const hx=sx(IN.x);
   if(TH.st==='dabei')theo(hx-IN.dir*55,base,1,IN.dir,{walk:IN.walk});
@@ -1321,7 +1416,7 @@ window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done,level:S.level
 function start(d){
   if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;if(d&&d.level)S.level=d.level;
   resetRocks();resetGangs();resize();S.y=floorAt(S.x);renderItems();showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
-  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,openCode,hqScreens,openShop,openTheoHouse,get IN(){return IN},useItem,giveItem,sendDrone,get drone(){return drone},riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
+  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,startArmy:()=>startArmy(),openCode,hqScreens,openShop,openTheoHouse,get IN(){return IN},useItem,giveItem,sendDrone,get drone(){return drone},riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

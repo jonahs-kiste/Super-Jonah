@@ -5,6 +5,9 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 16: Der Portal-Raum ist offen! 🌀 Durchs Portal reist du zur Helden-Basis, wo
+  ⚡ Blitz-Lina, ❄️ Frosti und 🪨 Felsbrocken-Ben wohnen. Kommt die riesige Armee, rufst du sie mit
+  „🌀 Helden rufen" – sie kommen durchs Portal und kämpfen mit!
 - 🆕 Version 15: Der Fahrstuhl ist jetzt in Theos Schrank versteckt 🚪 und braucht einen
   Geheim-Code 🔒! Beim ersten Mal denkst du dir 4 Zahlen aus (sie bleiben nur auf deinem Gerät).
   Vergessen? Theo flüstert ihn dir zu. 🧢
