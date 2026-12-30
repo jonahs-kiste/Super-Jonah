@@ -5,6 +5,10 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 18: Im Mond-Schloss gibt es mehrere Räume! 🏰 Nach der Raketen-Landung bist du in der
+  Halle (Fackeln, roter Teppich) mit Türen zum 🛏️ Gehilfen-Schlafsaal, 🧪 Labor, ⛓️ Kerker (dort
+  sitzen die Entführten) und zum 👑 Thronsaal mit dem riesigen goldenen Thron. Tipp den Erzfeind
+  auf dem Thron an, dann beginnt der Endkampf im Thronsaal!
 - 🆕 Version 17: Der Erzfeind hat ein riesiges Schloss auf dem Mond! 🌙🏰 Am Himmel siehst du es.
   Die Tür am Levelende ist jetzt eine Raketen-Tür 🚀: Du fliegst zum Mond und kämpfst vor dem
   Mond-Schloss – mit schwacher Schwerkraft springst du viel höher. Sein Versteck ist auch dort.

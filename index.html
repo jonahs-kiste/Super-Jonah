@@ -98,7 +98,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 17;
+const GAME_VERSION = 18;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -152,7 +152,7 @@ addEventListener('resize',resize);
 const BY=()=>VH*.78+camY;               // Bildschirmhöhe des Bodens (Höhe 0)
 const say=s=>{hint.textContent=s;hint.style.opacity=1};
 function showStars(){$('stars').textContent='Level '+S.level+' · ⭐ '+S.done.filter(i=>i<NDOORS).length+' / '+NDOORS}
-function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const hq=mode==='innen'&&IN&&IN.typ==='hq',act=mode==='laufen'||mode==='kampf'||mode==='falle'||hq;moves.classList.toggle('off',!act||!!(IN&&IN.lift));$('items').style.display=act&&!hq?'flex':'none';$('theoBtn').classList.toggle('off',!(mode==='laufen'||mode==='kampf'));$('exitBtn').style.display=mode==='innen'&&IN&&IN.typ!=='helden'&&!IN.warp&&(IN.typ!=='hq'||IN.room!=null)&&!IN.lift?'block':'none';if(typeof F!=='undefined')$('heroBtn').style.display=mode==='kampf'&&F&&(F.army||(F.boss&&S.level>=10))&&!F.allies&&!F.end?'block':'none';$('exitBtn').textContent=IN&&IN.typ==='hq'?'🚪 In den Flur':'🚪 Raus';if(typeof TH!=='undefined')$('theoBtn').innerHTML=(mode==='kampf'&&F?F.theo&&!F.theo.leaving:TH.st==='dabei'||TH.st==='kommt')?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
+function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const hq=mode==='innen'&&IN&&IN.typ==='hq',act=mode==='laufen'||mode==='kampf'||mode==='falle'||hq;moves.classList.toggle('off',!act||!!(IN&&IN.lift));$('items').style.display=act&&!hq?'flex':'none';$('theoBtn').classList.toggle('off',!(mode==='laufen'||mode==='kampf'));$('exitBtn').style.display=mode==='innen'&&IN&&IN.typ!=='helden'&&!IN.warp&&(IN.typ!=='hq'||IN.room!=null)&&!IN.lift?'block':'none';if(typeof F!=='undefined')$('heroBtn').style.display=mode==='kampf'&&F&&(F.army||(F.boss&&S.level>=10))&&!F.allies&&!F.end?'block':'none';$('exitBtn').textContent=IN&&IN.typ==='hq'?'🚪 In den Flur':IN&&IN.typ==='ms'?(IN.room!=null?'🚪 In die Halle':'🚀 Zur Erde'):'🚪 Raus';if(typeof TH!=='undefined')$('theoBtn').innerHTML=(mode==='kampf'&&F?F.theo&&!F.theo.leaving:TH.st==='dabei'||TH.st==='kommt')?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
 
 // ---------- Figuren zeichnen ----------
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -501,7 +501,7 @@ function startFight(list,opt={}){
   $('meName').textContent='Super Jonah';
   const boss=list[0]==='boss'||list[0].k==='boss';
   drone=null;
-  F={mond:!!opt.mond,theo:fightTheo(VW*.2),frozen:0,shield:0,sos:0,kidnap:!!opt.kidnap,helper:!!opt.helper,queue:list.slice(1),es:[],h:{x:VW*.35,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss,extra:opt.extra||0};
+  F={thron:!!opt.thron,mond:!!opt.mond,theo:fightTheo(VW*.2),frozen:0,shield:0,sos:0,kidnap:!!opt.kidnap,helper:!!opt.helper,queue:list.slice(1),es:[],h:{x:VW*.35,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss,extra:opt.extra||0};
   F.es.push(mkFoe(list[0],1));
   helpers(F.extra).forEach((k,i)=>F.es.push(mkFoe(k,i)));
   if(F.kidnap)F.es[0].hp=Math.round(F.es[0].hp*.6);
@@ -591,7 +591,7 @@ function fightStep(dt){
 }
 function drawFight(){
   const base=VH*.78,boss=F.boss;
-  if(F.army)drawArmy(base);else if(F.mond)drawMoonScene(base,true);else{
+  if(F.army)drawArmy(base);else if(F.thron)drawThroneHall(base,false);else if(F.mond)drawMoonScene(base,true);else{
   g.fillStyle=boss?'#2a1440':'#24364f';g.fillRect(0,0,VW,VH);
   g.fillStyle=boss?'#3d1f5c':'#30496a';for(let i=0;i<VW;i+=80)g.fillRect(i,0,40,base);
   g.fillStyle='#ffe27a55';for(let i=60;i<VW;i+=240){g.beginPath();g.arc(i,base*.35,26,0,7);g.fill()}
@@ -696,6 +696,7 @@ function openTheoHouse(){
 }
 function inSay(who,text){IN.msg={who,text};IN.msgT=3.5}
 $('exitBtn').onclick=()=>{if(mode!=='innen')return;
+  if(IN&&IN.typ==='ms'){msBack();return}
   if(IN&&IN.typ==='hq'&&IN.room!=null){IN.fx=FLUR_DOORS.find(d=>d.r===IN.room).x;IN.room=null;IN.dir=1;ui();return}IN=null;mode='laufen';S.y=floorAt(S.x);ui();say('Weiter geht\'s! 🦸')};
 function insideTap(px,py){
   if(IN.lift)return;
@@ -725,6 +726,7 @@ function inventor(x,y){ // der Erfinder sitzt hinter dem Tisch und bastelt
 }
 function insideStep(dt){
   IN.t+=dt;IN.msgT-=dt;if(IN.dw)IN.dw*=Math.pow(.02,dt);
+  if(IN.typ==='ms'){msStep(dt);return}
   if(IN.warp){IN.warp.t+=dt;if(IN.warp.t>=1.4){const to=IN.warp.to;hint.style.opacity=0;
     if(to==='helden'){IN={typ:'helden',t:0,hits:[],msg:null,msgT:0};inSay('lina','Hallo Super Jonah! Willkommen in der Helden-Basis! 🌟')}
     else{IN={typ:'hq',t:5,s1:1,hits:[],msg:null,msgT:0,dw:0,x:HQ_ROOM*5+200,fx:2220,room:5,dir:1,cam:HQ_ROOM*5+HQ_ROOM/2-VW/2};inSay('hero','Zurück im Hauptquartier! 🛰️')}
@@ -784,6 +786,7 @@ function drawInside(){
     if(IN.msg&&IN.msgT>0){if(IN.msg.who==='hero')bubble(VW*.09,base-110,IN.msg.text);else bubble(tx,ty-120,IN.msg.text)}
   }else if(IN.typ==='hq')drawHQ(base);
   else if(IN.typ==='helden')drawHelden(base);
+  else if(IN.typ==='ms')drawMS(base);
   else{
     g.fillStyle='#bfe3ff';g.fillRect(0,0,VW,base);g.fillStyle='#a9d6fb';for(let x=0;x<VW;x+=60)for(let y=20;y<base;y+=60){g.beginPath();g.arc(x+30,y,6,0,7);g.fill()}
     g.fillStyle='#c48a4a';g.fillRect(0,base,VW,VH-base);g.fillStyle='#b07a3e';for(let x=0;x<VW;x+=70)g.fillRect(x,base,3,VH-base);
@@ -1235,7 +1238,7 @@ function drawMoonRoom(base){ // innen im Mond-Schloss, mit Fenster ins All
 // Mit der Rakete zum Mond: Endkampf vor dem Mond-Schloss
 let RK=null;
 function startRocket(){RK={t:0};mode='rakete';drag=null;ui();say('🚀 3 … 2 … 1 … Start! Ab zum Mond-Schloss des Erzfeinds!')}
-function rocketStep(dt){RK.t+=dt;if(RK.t>=3.6){RK=null;startFight(bossList(),{extra:nHelfer(),mond:true});say('🌙 Auf dem Mond springst du viel höher! Der Erzfeind kommt aus seinem Schloss! 💥')}}
+function rocketStep(dt){RK.t+=dt;if(RK.t>=3.6){RK=null;enterMoonCastle()}}
 function drawRocket(){
   const p=RK.t;
   if(p<1.4){ // Start von der Wiese
@@ -1259,6 +1262,115 @@ function rocket(x,y,s){
   g.fillStyle='#e3262d';g.font='800 14px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('SJ',0,-55);
   g.restore();
 }
+
+// ---------- Im Mond-Schloss: Halle mit Türen und mehreren Räumen ----------
+const MS_W=2100,MS_DOORS=[{x:520,id:'schlaf',e:'🛏️',n:'Gehilfen-Schlafsaal'},{x:920,id:'labor',e:'🧪',n:'Labor'},{x:1320,id:'kerker',e:'⛓️',n:'Kerker'},{x:1780,id:'thron',e:'👑',n:'Thronsaal',big:true}];
+function enterMoonCastle(){
+  IN={typ:'ms',t:0,hits:[],msg:null,msgT:0,room:null,fx:160,dir:1,cam:0};mode='innen';drag=null;ui();
+  say('🌙 Du bist im Mond-Schloss! Der Erzfeind wartet im Thronsaal 👑');
+}
+function msStep(dt){
+  let v=inputV();
+  if(IN.room!=null){IN.walk=false;
+    if(IN.room==='thron'&&IN.rt>.8&&!IN.s2){IN.s2=1;inSay('boss','Haha! Du wagst es, in meinen Thronsaal zu kommen?! 😈')}
+    IN.rt+=dt;return}
+  if(v)IN.target=null;
+  if(IN.opening){IN.opening.t+=dt;IN.walk=false;if(IN.opening.t>=.6){IN.room=IN.opening.id;IN.opening=null;IN.rt=0;IN.s2=0;IN.msg=null;ui();
+    if(IN.room==='thron')say('👑 Tipp den Erzfeind an, dann geht der Kampf los!')}return}
+  if(!v&&IN.target!=null){const d=MS_DOORS[IN.target],dx=d.x-IN.fx;if(Math.abs(dx)<8){IN.fx=d.x;IN.target=null;IN.opening={id:d.id,t:0}}else v=Math.sign(dx)}
+  if(v){IN.dir=Math.sign(v);IN.fx=clamp(IN.fx+v*300*dt,60,MS_W-60);walkT+=dt;IN.walk=true}else IN.walk=false;
+  IN.cam+=((IN.fx-VW*.45)-IN.cam)*Math.min(1,dt*6);IN.cam=clamp(IN.cam,0,Math.max(0,MS_W-VW));
+}
+function msBack(){ // Knopf: in die Halle zurück oder mit der Rakete zur Erde
+  if(IN.room!=null){IN.fx=MS_DOORS.find(d=>d.id===IN.room).x;IN.room=null;IN.msg=null;ui();return}
+  IN=null;mode='laufen';S.x=doors[doors.length-1].x-90;S.y=floorAt(S.x);S.dir=-1;cam=clamp(S.x-VW*.4,0,WORLD-VW);ui();say('🚀 Zurück auf der Erde! Die Raketen-Tür bringt dich wieder hin.');
+}
+function msWalls(base,c){
+  g.fillStyle='#2b1d4a';g.fillRect(0,0,VW,base);
+  g.fillStyle='#352557';for(let y=0;y<base;y+=34)for(let x=((y/34)%2)*30-(c%60);x<VW;x+=60)g.fillRect(x,y,56,30);
+  g.fillStyle='#1a1030';g.fillRect(0,base,VW,VH-base);
+}
+function torch(x,y){g.fillStyle='#6b4a2b';g.fillRect(x-4,y,8,30);const f=Math.sin(t*20+x)*3;g.fillStyle='#ff9a1f';g.beginPath();g.ellipse(x,y-6,8+f*.3,14+f,0,0,7);g.fill();g.fillStyle='#ffe27a';g.beginPath();g.ellipse(x,y-4,4,8,0,0,7);g.fill()}
+function drawMSHall(base){
+  const c=IN.cam,sx=x=>x-c;msWalls(base,c);
+  g.fillStyle='#b22b30';g.fillRect(0,base,VW,18);  // roter Teppich
+  for(let x=200;x<MS_W;x+=320){const X=sx(x);if(X<-60||X>VW+60)continue;torch(X,base*.42)}
+  for(let x=360;x<MS_W;x+=640){const X=sx(x);if(X<-60||X>VW+60)continue;g.fillStyle='#e3262d';g.fillRect(X-22,base*.1,44,110);g.fillStyle='#ffd23f';g.font='800 26px sans-serif';g.textAlign='center';g.fillText('⚡',X,base*.1+70)}
+  g.fillStyle='#ffd23f';rr(sx(260)-110,22,220,30,10);g.fillStyle='#2b1d4a';g.font='800 17px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('🌙 Halle im Mond-Schloss',sx(260),43);
+  MS_DOORS.forEach((d,j)=>{const x=sx(d.x);if(x<-160||x>VW+160)return;const w=d.big?140:96,h=d.big?220:170;
+    const o=IN.opening&&IN.opening.id===d.id?Math.min(1,IN.opening.t/.5):0;
+    g.fillStyle='#4a2f8a';g.beginPath();g.roundRect(x-w/2-12,base-h-12,w+24,h+12,[w/2,w/2,0,0]);g.fill();
+    g.fillStyle='#0b0616';g.beginPath();g.roundRect(x-w/2,base-h,w,h,[w/2,w/2,0,0]);g.fill();
+    g.fillStyle=d.big?'#c9a227':'#6b4a2b';g.fillRect(x-w/2,base-h*.85,w/2*(1-o),h*.85);g.fillRect(x+w/2*o,base-h*.85,w/2*(1-o),h*.85);
+    g.fillStyle='#ffd23f';rr(x-82,base-h-58,164,40,10);g.fillStyle='#2b1d4a';g.font='800 14px "Baloo 2",sans-serif';g.fillText(d.e+' '+d.n,x,base-h-32,156);
+    if(d.big){foe({kind:'gehilfe',dir:1,st:'stand',hit:0},x-w/2-36,base,.8);foe({kind:'gehilfe',dir:-1,st:'stand',hit:0},x+w/2+36,base,.8)}
+    IN.hits.push({x,y:base-h/2,r:75,act:()=>{if(IN.opening)return;IN.target=j}})});
+  const hx=sx(IN.fx);
+  if(TH.st==='dabei')theo(hx-IN.dir*55,base,1,IN.dir,{walk:IN.walk});
+  hero(hx,base,1,IN.dir,{cape:S.cape,walk:IN.walk});
+  if(IN.msg&&IN.msgT>0)bubble(hx,base-110,IN.msg.text);
+}
+function throne(x,base,s){ // der riesige Thron
+  g.save();g.translate(x,base);g.scale(s,s);
+  g.fillStyle='#c9a227';g.fillRect(-90,-330,180,250);g.beginPath();g.moveTo(-90,-330);g.lineTo(-60,-390);g.lineTo(-30,-340);g.lineTo(0,-410);g.lineTo(30,-340);g.lineTo(60,-390);g.lineTo(90,-330);g.fill();
+  g.fillStyle='#e3262d';rr(-70,-310,140,220,20);g.fillStyle='#ffd23f';g.font='800 60px sans-serif';g.textAlign='center';g.fillText('⚡',0,-200);
+  g.fillStyle='#c9a227';rr(-120,-110,240,40,10);g.fillRect(-120,-70,30,70);g.fillRect(90,-70,30,70);g.fillRect(-100,-150,30,50);g.fillRect(70,-150,30,50);
+  g.fillStyle='#9b2226';rr(-90,-120,180,20,8);
+  g.fillStyle='#e3262d';g.beginPath();g.arc(-60,-380,8,0,7);g.arc(0,-400,10,0,7);g.arc(60,-380,8,0,7);g.fill();
+  g.restore();
+}
+function drawThroneHall(base,sitting){
+  msWalls(base,0);
+  g.fillStyle='#3a2270';for(let x=VW*.08;x<VW;x+=VW*.2){g.fillRect(x-14,0,28,base)}
+  g.fillStyle='#b22b30';g.beginPath();g.moveTo(VW*.5-50,base*.62);g.lineTo(VW*.5+50,base*.62);g.lineTo(VW*.5+140,VH);g.lineTo(VW*.5-140,VH);g.fill();
+  torch(VW*.2,base*.35);torch(VW*.8,base*.35);
+  const s=Math.min(1,base/520);throne(VW*.5,base,s);
+  if(sitting)foe({kind:'boss',dir:-1,st:'stand',hit:0,hue:(S.level-1)*40},VW*.5,base-100*s,1.55*s);
+  g.fillStyle='#ffd23f';rr(VW/2-90,22,180,30,10);g.fillStyle='#2b1d4a';g.font='800 17px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('👑 Thronsaal',VW/2,43);
+}
+function drawMSRoom(base){
+  const id=IN.room,hx=VW*.12;
+  if(id==='thron'){
+    drawThroneHall(base,true);
+    foe({kind:'gehilfe',dir:-1,st:'stand',hit:0},VW*.78,base,.8);foe({kind:'gehilfe',dir:1,st:'stand',hit:0},VW*.3,base,.8);
+    const s=Math.min(1,base/520);IN.hits.push({x:VW*.5,y:base-220*s,r:110,act:()=>{IN=null;startFight(bossList(),{extra:nHelfer(),mond:true,thron:true})}});
+    hero(hx,base,1,1,{cape:S.cape});if(TH.st==='dabei')theo(hx-50,base,1,1,{});
+    if(IN.msg&&IN.msgT>0)bubble(IN.msg.who==='boss'?VW*.5:hx,IN.msg.who==='boss'?base-300*s:base-110,IN.msg.text,IN.msg.who==='boss');
+    return;
+  }
+  msWalls(base,0);
+  g.fillStyle='#ffd23f';rr(VW/2-120,22,240,30,10);g.fillStyle='#2b1d4a';g.font='800 17px "Baloo 2",sans-serif';g.textAlign='center';
+  const d=MS_DOORS.find(d=>d.id===id);g.fillText(d.e+' '+d.n,VW/2,43);
+  if(id==='schlaf'){ // Etagenbetten mit schlafenden Gehilfen
+    for(let i=0;i<3;i++){const x=VW*(.36+i*.22);for(let j=0;j<2;j++){const y=base-20-j*110;
+      g.fillStyle='#6b4a2b';g.fillRect(x-70,y-10,140,14);g.fillStyle='#55697e';rr(x-66,y-34,132,26,8);
+      g.fillStyle='#ffd2a8';g.beginPath();g.arc(x-48,y-36,13,0,7);g.fill();g.fillStyle='#4a505c';g.beginPath();g.arc(x-48,y-40,13,Math.PI,0);g.fill();
+      g.fillStyle='#fff';g.font='800 '+(14+Math.sin(t*2+i+j)*3)+'px sans-serif';g.fillText('💤',x-30+Math.sin(t+i)*4,y-56-((t*12+i*9)%14));
+      IN.hits.push({x,y:y-20,r:60,act:()=>inSay('hero','Psst! Nicht aufwecken! 🤫')})}
+      g.fillStyle='#6b4a2b';g.fillRect(x-70,base-230,10,230);g.fillRect(x+60,base-230,10,230)}
+  }else if(id==='labor'){ // die fiesen Maschinen
+    g.fillStyle='#0b1424';g.fillRect(VW*.3,base*.18,VW*.3,base*.3);g.strokeStyle='#7a5cc0';g.lineWidth=6;g.strokeRect(VW*.3,base*.18,VW*.3,base*.3);
+    g.fillStyle='#7dffb0';g.font='800 15px "Baloo 2",sans-serif';g.fillText('GEHEIMER PLAN:',VW*.45,base*.18+30);g.fillText('Super Jonah fangen 😈',VW*.45,base*.18+56,VW*.28);
+    IN.hits.push({x:VW*.45,y:base*.33,r:90,act:()=>inSay('hero','Sein geheimer Plan! Den mache ich kaputt! 😤')});
+    g.fillStyle='#4a4a5a';rr(VW*.66,base-90,120,90,10);g.fillRect(VW*.66-60,base-74,70,26);
+    const gl=g.createRadialGradient(VW*.66-64,base-61,2,VW*.66-64,base-61,26);gl.addColorStop(0,'#fff');gl.addColorStop(1,'rgba(160,40,255,0)');g.fillStyle=gl;g.beginPath();g.arc(VW*.66-64,base-61,26,0,7);g.fill();
+    g.fillStyle='#fff';g.font='800 13px "Baloo 2",sans-serif';g.fillText('Vernichtungs-Strahl ☠️',VW*.66+60,base+18);
+    for(let i=0;i<2;i++){const x=VW*(.34+i*.14);g.fillStyle='#3d6b8a';g.fillRect(x-40,base-70,80,70);g.fillStyle='#7dff3a';g.fillRect(x-34,base-62,68,56);
+      g.fillStyle='#b6ff8a';for(let k=0;k<3;k++){g.beginPath();g.arc(x-20+k*20,base-62+Math.sin(t*4+k)*3,5,0,7);g.fill()}}
+  }else if(id==='kerker'){ // Zellen mit den Entführten
+    const ent=doors.map((d,i)=>[d,i]).filter(([d])=>d.kind==='entfuehrt');
+    ent.forEach(([dd,i],k)=>{const x=VW*(.36+k*.22),op=victimFor(i),ok=S.done.includes(i);
+      g.fillStyle='#120818';g.fillRect(x-60,base-170,120,170);
+      if(!ok){g.font='54px sans-serif';g.textAlign='center';g.fillText(op[1],x,base-40)}
+      else{g.fillStyle='#7dffb0';g.font='800 14px "Baloo 2",sans-serif';g.fillText('✅ leer',x,base-80)}
+      g.strokeStyle='#a4a4b0';g.lineWidth=6;g.beginPath();for(let b=0;b<6;b++){const bx=x-60+b*24;g.moveTo(bx,base-170);g.lineTo(bx,base)}g.moveTo(x-60,base-170);g.lineTo(x+60,base-170);g.stroke();
+      g.fillStyle='#fff';g.font='800 13px "Baloo 2",sans-serif';g.fillText(op[2],x,base+18);
+      IN.hits.push({x,y:base-90,r:70,act:()=>inSay('hero',ok?op[2]+' ist schon frei! 💪':op[2]+' ruft: „Hilfe! Löse das Rätsel hinter der 🆘-Tür, dann bin ich frei!“')})});
+  }
+  hero(hx,base,1,1,{cape:S.cape});if(TH.st==='dabei')theo(hx-50,base,1,1,{});
+  if(IN.msg&&IN.msgT>0)bubble(hx,base-110,IN.msg.text);
+}
+function drawMS(base){if(IN.room==null)drawMSHall(base);else drawMSRoom(base)}
 
 // ---------- Der Erzfeind entführt Super Jonah! ----------
 // Manchmal kommt er beim Laufen angeflogen, packt Super Jonah und bringt ihn in sein Versteck.
