@@ -87,6 +87,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
       <button id="mPunch"><b>👊</b>Schlagen</button>
       <button id="mKick"><b>🦶</b>Treten</button>
       <button id="mLaser"><b>👀</b>Laser</button>
+      <button id="mWater"><b>💧</b>Wasser</button>
     </div>
     <div id="upd"><span id="updText">🆕 Neue Version ist fertig!</span><button id="updGo">Jetzt holen 🔄</button></div>
     <div id="room"><div id="box"></div></div>
@@ -95,7 +96,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 9;
+const GAME_VERSION = 10;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -142,7 +143,7 @@ try{const d=JSON.parse(localStorage.getItem('superjona2')||'null');if(d){if(Arra
 function save(){try{localStorage.setItem('superjona2',JSON.stringify({done:S.done,cape:S.cape,level:S.level,items:S.items,shops:S.shops}))}catch(e){}}
 
 let W=0,H=0,K=1,VW=0,VH=0,cam=0,camY=0,last=0,t=0,walkT=0,mode='laufen',openT=0,inT=0,cur=-1,target=null,flying=false;
-let drag=null,pose='',poseT=0,cdP=0,cdK=0,cdL=0,beam=null,parts=[],shake=0;
+let drag=null,pose='',poseT=0,cdP=0,cdK=0,cdL=0,cdW=0,beam=null,parts=[],shake=0;
 function resize(){const r=cv.parentElement.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;
   K=clamp(Math.min(W,H)/520,1,1.7);VW=W/K;VH=H/K;cv.width=W*d;cv.height=H*d;g.setTransform(d*K,0,0,d*K,0,0)}
 addEventListener('resize',resize);
@@ -176,7 +177,7 @@ function hero(x,y,s,dir,o={}){
   g.fillStyle='#e3262d';rr(-17,-68,34,42,12);
   g.fillStyle='#fff';g.font='800 15px sans-serif';g.textAlign='center';g.save();g.scale(dir,1);g.fillText('SJ',0,-42);g.restore(); // Schrift nie spiegelverkehrt
   g.strokeStyle='#e3262d';g.lineWidth=9;g.beginPath();
-  if(o.punch){g.moveTo(10,-58);g.lineTo(44,-58)}else if(fly){g.moveTo(10,-60);g.lineTo(32,-76)}else{g.moveTo(10,-60);g.lineTo(14+sw*8,-36)}
+  if(o.punch||o.water){g.moveTo(10,-58);g.lineTo(44,-58)}else if(fly){g.moveTo(10,-60);g.lineTo(32,-76)}else{g.moveTo(10,-60);g.lineTo(14+sw*8,-36)}
   g.moveTo(-10,-60);g.lineTo(-14-sw*8,-36);g.stroke();
   if(o.punch){g.fillStyle='#e3262d';g.beginPath();g.arc(46,-58,9,0,7);g.fill()}
   g.fillStyle='#ffd2a8';g.beginPath();g.arc(0,-85,18,0,7);g.fill();
@@ -188,7 +189,7 @@ function hero(x,y,s,dir,o={}){
 }
 // Theo, Super Jonahs Gehilfe: ein ganz normaler Junge (kein Superheld)
 function theo(x,y,s,dir,o={}){
-  const sw=o.walk?Math.sin(walkT*12+1):0;
+  const sw=o.walk&&!o.fly?Math.sin(walkT*12+1):0;
   g.save();g.translate(x,y);g.scale(dir*s,s);g.lineCap='round';
   g.strokeStyle='#2f5fa8';g.lineWidth=9;g.beginPath();g.moveTo(-5,-28);g.lineTo(-5+sw*9,-5);g.moveTo(5,-28);g.lineTo(5-sw*9,-5);g.stroke();
   g.fillStyle='#fff';rr(-11+sw*9,-8,13,6,3);rr(-1-sw*9,-8,13,6,3);
@@ -199,7 +200,13 @@ function theo(x,y,s,dir,o={}){
   if(o.punch){g.fillStyle='#ffd2a8';g.beginPath();g.arc(40,-54,6,0,7);g.fill()}
   g.fillStyle='#ffd2a8';g.beginPath();g.arc(0,-77,16,0,7);g.fill();
   g.fillStyle='#f2c94c';g.beginPath();g.arc(-2,-80,16,Math.PI*.95,Math.PI*1.6);g.fill();
-  g.fillStyle='#e67e22';g.beginPath();g.arc(0,-82,16,Math.PI,0);g.fill();g.fillRect(-2,-86,24,5); // Kappe
+  // Propellermütze: bunt, und der Propeller dreht sich (schnell, wenn Theo fliegt)
+  [['#e3262d',Math.PI,Math.PI*1.33],['#ffd23f',Math.PI*1.33,Math.PI*1.67],['#2e9be0',Math.PI*1.67,Math.PI*2]].forEach(([c,a,b])=>{g.fillStyle=c;g.beginPath();g.moveTo(0,-82);g.arc(0,-82,17,a,b);g.fill()});
+  g.fillStyle='#3fae4a';g.fillRect(-17,-84,34,4);
+  g.strokeStyle='#555';g.lineWidth=2.5;g.beginPath();g.moveTo(0,-99);g.lineTo(0,-108);g.stroke();
+  const sp=Math.sin(t*(o.fly?60:6)),bw=24*Math.abs(sp)+3;
+  g.fillStyle='#e3262d';g.beginPath();g.ellipse(-bw/2,-109,bw/2,3.5,0,0,7);g.fill();g.fillStyle='#2e9be0';g.beginPath();g.ellipse(bw/2,-109,bw/2,3.5,0,0,7);g.fill();
+  g.fillStyle='#ffd23f';g.beginPath();g.arc(0,-109,3.5,0,7);g.fill();
   g.fillStyle='#2b1b0e';g.beginPath();g.arc(7,-77,2.4,0,7);g.fill();
   g.strokeStyle='#2b1b0e';g.lineWidth=2;g.beginPath();g.arc(6,-71,4,0.2,1.4);g.stroke();
   g.restore();
@@ -302,12 +309,12 @@ function drawWorld(){
   drawHouses();
   doors.forEach(drawDoor);
   drawGangs();
-  if((mode==='laufen'||mode==='auf'||mode==='rein')&&TH.st!=='weg')theo(TH.x-cam,sy(TH.y),1,TH.dir||1,{walk:TH.walk});
+  if((mode==='laufen'||mode==='auf'||mode==='rein')&&TH.st!=='weg')theo(TH.x-cam,sy(TH.y),1,TH.dir||1,{walk:TH.walk,fly:TH.fly});
   drawDrone(cam,0);
   if(mode==='laufen'||mode==='auf'||mode==='rein'){
     const sc=mode==='rein'?Math.max(.05,1-inT*.6):1,grounded=S.y<=floorAt(S.x)+1;
     const moving=(drag&&drag.moved)||target!==null||mode==='rein';
-    hero(S.x-cam,sy(S.y),sc,S.dir,{cape:S.cape,walk:moving&&grounded,fly:flying&&!grounded,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser'});
+    hero(S.x-cam,sy(S.y),sc,S.dir,{cape:S.cape,walk:moving&&grounded,fly:flying&&!grounded,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser',water:poseT>0&&pose==='water'});
   }
   if(mode==='entf'&&KD){
     hero(S.x-cam,sy(S.y),1,S.dir,{cape:S.cape,fly:KD.ph==='weg',hurt:KD.ph==='weg'});
@@ -317,7 +324,13 @@ function drawWorld(){
 }
 // Laserstrahl und Steinsplitter (x in Welt, y als Höhe)
 function drawFx(ox,base){
-  if(beam&&beam.t>0){const y=base?base-beam.h:sy(beam.h);g.strokeStyle='#ff2a2a';g.lineWidth=6;g.shadowColor='#ffee00';g.shadowBlur=16;g.beginPath();g.moveTo(beam.x1-ox,y);g.lineTo(beam.x2-ox,y+6);g.moveTo(beam.x1-ox,y+5);g.lineTo(beam.x2-ox,y+12);g.stroke();g.shadowBlur=0}
+  if(beam&&beam.t>0&&beam.w){ // Wasserstrahl aus der Hand
+    const y=base?base-beam.h:sy(beam.h),x1=beam.x1-ox,x2=beam.x2-ox,n=Math.max(2,Math.abs(x2-x1)/14|0);
+    g.strokeStyle='rgba(80,170,255,.85)';g.lineWidth=12;g.lineCap='round';g.beginPath();
+    for(let i=0;i<=n;i++){const x=x1+(x2-x1)*i/n,yy=y+Math.sin(t*30+i)*4;i?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke();
+    g.strokeStyle='rgba(220,240,255,.9)';g.lineWidth=4;g.stroke();
+    g.fillStyle='#8fd0ff';for(let i=0;i<6;i++){g.beginPath();g.arc(x2+rnd(-14,14),y+rnd(-16,16),rnd(3,6),0,7);g.fill()}}
+  else if(beam&&beam.t>0){const y=base?base-beam.h:sy(beam.h);g.strokeStyle='#ff2a2a';g.lineWidth=6;g.shadowColor='#ffee00';g.shadowBlur=16;g.beginPath();g.moveTo(beam.x1-ox,y);g.lineTo(beam.x2-ox,y+6);g.moveTo(beam.x1-ox,y+5);g.lineTo(beam.x2-ox,y+12);g.stroke();g.shadowBlur=0}
   parts.forEach(p=>{g.fillStyle=p.c;g.fillRect(p.x-ox-4,(base?base-p.h:sy(p.h))-4,8,8)});
 }
 
@@ -351,7 +364,7 @@ function step(dt){
     else say('Ein Stein! Hau ihn kaputt 👊 oder spring drüber ⬆️');target=null}
 }
 function tick(dt){
-  poseT=Math.max(0,poseT-dt);cdP-=dt;cdK-=dt;cdL-=dt;shake=Math.max(0,shake-dt);
+  poseT=Math.max(0,poseT-dt);cdP-=dt;cdK-=dt;cdL-=dt;cdW-=dt;shake=Math.max(0,shake-dt);
   if(beam)beam.t-=dt;
   parts.forEach(p=>{p.x+=p.vx*dt;p.h+=p.vy*dt;p.vy-=900*dt;p.t-=dt});parts=parts.filter(p=>p.t>0);
 }
@@ -379,9 +392,13 @@ function attack(k){
   if(k==='punch'){if(cdP>0)return;cdP=.22}
   if(k==='kick'){if(cdK>0)return;cdK=.38}
   if(k==='laser'){if(cdL>0)return;cdL=.3}
+  if(k==='water'){if(cdW>0)return;cdW=.35}
   pose=k;poseT=k==='laser'?.3:.2;hint.style.opacity=0;
   if(mode==='kampf'){fightAttack(k);return}
-  if(mode==='falle'){if(k==='laser'&&T)beam={x1:T.hx+9,h:86+trapLift(),x2:T.hx+60,t:.2};let dm=k==='kick'?7:k==='punch'?5:3;if(k==='punch'&&power>0){power--;dm=18}trapHit(dm);return}
+  if(mode==='falle'){if(k==='laser'&&T)beam={x1:T.hx+9,h:86+trapLift(),x2:T.hx+60,t:.2};if(k==='water'&&T)beam={w:1,x1:T.hx+44,h:58+trapLift(),x2:T.hx+90,t:.25};let dm=k==='kick'?7:k==='punch'?5:3;if(k==='punch'&&power>0){power--;dm=18}trapHit(dm);return}
+  if(k==='water'){ // Wasser spritzt weit und schubst Gehilfen weg, Steine bleiben aber heil
+    beam={w:1,x1:S.x+S.dir*44,h:S.y+58,x2:S.x+S.dir*380,t:.3};
+    if(gangHit(k,380)){beam.x2=S.x+S.dir*200;say('PLATSCH! Der Gehilfe wird weggespült! 💧')}else say('Wasser marsch! 💧 Steine kriegst du so aber nicht kaputt.');return}
   const reach=k==='laser'?520:k==='kick'?85:72;
   if(gangHit(k,reach)){if(k==='laser')beam={x1:S.x+S.dir*9,h:S.y+86,x2:S.x+S.dir*240,t:.22};return}
   // nächsten Stein vor Super Jonah suchen
@@ -392,9 +409,10 @@ function attack(k){
   if(best){best.r.alive=false;splitter(best.r.x,th(best.r.x));shake=.15;say(k==='laser'?'ZAPP! Stein weggelasert! 👀⚡':'KRACH! Stein zerschlagen! 💥')}
 }
 $('mPunch').onpointerdown=e=>{e.preventDefault();attack('punch')};
+$('mWater').onpointerdown=e=>{e.preventDefault();attack('water')};
 $('mKick').onpointerdown=e=>{e.preventDefault();attack('kick')};
 $('mLaser').onpointerdown=e=>{e.preventDefault();attack('laser')};
-addEventListener('keydown',e=>{if(e.key==='a')attack('punch');if(e.key==='s')attack('kick');if(e.key==='d')attack('laser')});
+addEventListener('keydown',e=>{if(e.key==='a')attack('punch');if(e.key==='s')attack('kick');if(e.key==='d')attack('laser');if(e.key==='f')attack('water')});
 
 // ---------- Finger ----------
 cv.addEventListener('pointerdown',e=>{
@@ -511,10 +529,11 @@ function fightAttack(k){
   const h=F.h,alive=F.es.filter(e=>e.hp>0);if(!alive.length)return;
   // zum nächsten Gegner drehen, wenn man gerade nicht wischt
   if(!inputV()){const n=alive.reduce((a,e)=>Math.abs(e.x-h.x)<Math.abs(a.x-h.x)?e:a);h.dir=Math.sign(n.x-h.x)||h.dir}
-  const front=alive.map(e=>({e,d:(e.x-h.x)*h.dir-(e.big?18:0),v:Math.abs(e.y-h.y)})).filter(o=>o.d>-25&&o.v<(k==='laser'?95:70)).sort((a,b)=>a.d-b.d);
+  const front=alive.map(e=>({e,d:(e.x-h.x)*h.dir-(e.big?18:0),v:Math.abs(e.y-h.y)})).filter(o=>o.d>-25&&o.v<(k==='laser'||k==='water'?95:70)).sort((a,b)=>a.d-b.d);
   if(k==='punch'&&front[0]&&front[0].d<80){let dm=5;if(power>0){power--;dm=20;shake=.2}hurtFoe(front[0].e,dm,h.dir*(dm>5?90:30))}
   if(k==='kick')front.filter(o=>o.d<95).forEach(o=>hurtFoe(o.e,8,h.dir*55)); // Tritt trifft alle in der Nähe
   if(k==='laser'){const o=front[0];beam={x1:h.x+h.dir*9,h:h.y+86,x2:o?o.e.x:h.x+h.dir*VW,t:.22};if(o)hurtFoe(o.e,4,h.dir*12)}
+  if(k==='water'){const o=front.find(o=>o.d<420);beam={w:1,x1:h.x+h.dir*44,h:h.y+58,x2:h.x+h.dir*420,t:.3};if(o){hurtFoe(o.e,4,h.dir*120);beam.x2=o.e.x-h.dir*20;if(o.e.st==='wind'||o.e.st==='aim'){o.e.st='walk';o.e.t=.8}}} // Wasser schubst weit weg und stoppt Angriffe
 }
 function foeAI(e,dt){
   const h=F.h,dx=h.x-e.x,dist=Math.abs(dx);
@@ -571,29 +590,31 @@ function drawFight(){
   F.es.forEach(e=>{if(e.dead&&e.y<-200)return;foe(e,e.x,base-e.y,e.big?1.35:e.small?.8:1)});
   const moving=drag&&drag.moved;
   if(F.frozen>0)F.es.forEach(e=>{if(e.hp>0){g.fillStyle='rgba(160,220,255,.55)';rr(e.x-(e.big?40:28),base-e.y-(e.big?170:e.small?100:125),e.big?80:56,e.big?170:e.small?100:125,14)}});
-  if(F.theo)theo(F.theo.x,base,1,F.theo.dir,{walk:F.theo.walk,punch:F.theo.p>0});
+  if(F.theo)theo(F.theo.x,base-(F.theo.y||0),1,F.theo.dir,{walk:F.theo.walk,punch:F.theo.p>0,fly:(F.theo.y||0)>8});
   if(F.shield>0){g.strokeStyle='rgba(90,200,255,.9)';g.lineWidth=5;g.fillStyle='rgba(90,200,255,.18)';g.beginPath();g.ellipse(h.x,base-h.y-55,48,68,0,0,7);g.fill();g.stroke()}
   drawDrone(0,base);
-  hero(h.x,base-h.y,1,h.dir,{cape:S.cape,walk:moving&&h.y<1,fly:flying&&h.y>1,hurt:F.hinv>0,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser'});
+  hero(h.x,base-h.y,1,h.dir,{cape:S.cape,walk:moving&&h.y<1,fly:flying&&h.y>1,hurt:F.hinv>0,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser',water:poseT>0&&pose==='water'});
   drawFx(0,base);
-  F.es.forEach(e=>{if(e.hit>0){g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#ffd23f';g.fillText(pose==='kick'?'WUMMS!':pose==='laser'?'ZAPP!':'POW!',e.x,base-e.y-(e.big?190:e.small?120:150))}});
+  F.es.forEach(e=>{if(e.hit>0){g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#ffd23f';g.fillText(pose==='kick'?'WUMMS!':pose==='laser'?'ZAPP!':pose==='water'?'PLATSCH!':'POW!',e.x,base-e.y-(e.big?190:e.small?120:150))}});
   if(F.end){g.font='800 48px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(F.me>0?'GEWONNEN! 🎉':'K.O. 😵',VW/2,VH*.4)}
 }
 
 // ---------- Theo ----------
 // Läuft Super Jonah hinterher. Ist er zu weit weg (z. B. nach dem Fliegen), holt er schnell auf.
 function theoFollow(dt){
-  if(TH.st==='home'){TH.walk=false;TH.dir=1;TH.x=THEO_HOME;TH.y=floorAt(TH.x);return}
+  if(TH.st==='home'){TH.fly=false;TH.walk=false;TH.dir=1;TH.x=THEO_HOME;TH.y=floorAt(TH.x);return}
   if(TH.st==='kommt'||TH.st==='geht'){ // Theo rennt zu dir oder nach Hause
     const goal=TH.st==='kommt'?S.x-S.dir*60:THEO_HOME,d=goal-TH.x,sp=Math.max(450,Math.abs(d)/2.5);
     if(TH.st==='geht'&&Math.abs(TH.x-S.x)>VW+100){TH.st='home';return}
-    TH.x+=clamp(d,-sp*dt,sp*dt);TH.dir=Math.sign(d)||1;TH.walk=true;TH.y=floorAt(TH.x);
+    TH.x+=clamp(d,-sp*dt,sp*dt);TH.dir=Math.sign(d)||1;TH.walk=true;const fy=floorAt(TH.x)+(Math.abs(d)>250?110:0);TH.y+=(fy-TH.y)*Math.min(1,dt*5);TH.fly=TH.y>floorAt(TH.x)+8;
     if(Math.abs(d)<12){if(TH.st==='kommt'){TH.st='dabei';say('🧢 Theo: „Da bin ich! Los geht\'s!"')}else TH.st='home';ui()}
     return}
   const goal=S.x-S.dir*60,d=goal-TH.x;
   if(Math.abs(S.x-TH.x)>420)TH.x=goal;
   const mv=clamp(d*5,-420,420)*dt;TH.x+=mv;TH.walk=Math.abs(d)>6;if(Math.abs(d)>6)TH.dir=Math.sign(d);else TH.dir=S.dir;
-  const f=floorAt(TH.x);TH.y+=(f-TH.y)*Math.min(1,dt*12);
+  // Fliegt Super Jonah, fliegt Theo mit der Propellermütze hinterher
+  const f=floorAt(TH.x),heroAir=S.y>floorAt(S.x)+25,goalY=Math.max(f,heroAir?S.y:f);
+  TH.y+=(goalY-TH.y)*Math.min(1,dt*(goalY>TH.y?6:12));TH.fly=TH.y>f+8;
 }
 // Im Kampf: Theo läuft zum nächsten Gegner und haut zu (nicht so stark wie Super Jonah)
 function theoFight(dt){
@@ -605,7 +626,8 @@ function theoFight(dt){
   T2.dir=Math.sign(dx)||T2.dir;
   if(Math.abs(dx)>55){T2.x+=Math.sign(dx)*170*dt;T2.walk=true}else T2.walk=false;
   T2.x=clamp(T2.x,30,VW-30);
-  if(T2.t<=0&&Math.abs(dx)<70&&n.y<40){T2.t=rnd(.9,1.4);T2.p=.2;hurtFoe(n,3,T2.dir*20)}
+  T2.y=T2.y||0;const gy=F.h.y>20?F.h.y:0;T2.y+=(gy-T2.y)*Math.min(1,dt*6);
+  if(T2.t<=0&&Math.abs(dx)<70&&Math.abs(n.y-T2.y)<60){T2.t=rnd(.9,1.4);T2.p=.2;hurtFoe(n,3,T2.dir*20)}
 }
 
 // Theo im Kampf: ist er dabei, steht er schon da. Ist er gerade unterwegs, kommt er nach!
@@ -835,7 +857,7 @@ function drawTrap(){
   g.fillStyle='#2e1a3d';for(let i=0;i<VW;i+=70){g.beginPath();g.moveTo(i,0);g.lineTo(i+35,60+((i/70)%2?20:55));g.lineTo(i+70,0);g.fill()}
   g.fillStyle='#120818';g.fillRect(0,base,VW,VH-base);
   if(T.typ==='saeure'){drawAcid(base,bx);return}
-  hero(hx,base,1,1,{cape:S.cape,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser',hurt:T.boom});
+  hero(hx,base,1,1,{cape:S.cape,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser',water:poseT>0&&pose==='water',hurt:T.boom});
   if(T.cage>0){ // Käfig: je kaputter, desto weniger Stangen
     const ox=T.shakeT>0?Math.sin(t*90)*4:0,l=hx-60+ox,r=hx+60+ox,top=base-150,n=Math.max(2,Math.ceil(T.cage/14));
     g.strokeStyle='#a4a4b0';g.lineWidth=6;g.beginPath();g.moveTo(l,top);g.lineTo(r,top);g.moveTo(l,base);g.lineTo(r,base);

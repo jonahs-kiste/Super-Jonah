@@ -5,6 +5,9 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 10: 💧 Wasser aus der Hand! Ein neuer Knopf „Wasser": Der Strahl spritzt weit,
+  schubst Gegner weg und stoppt ihre Angriffe. Und Theo hat eine Propellermütze 🚁 – wenn du
+  fliegst, fliegt er hinterher, und von weit weg kommt er angeflogen.
 - 🆕 Version 9: Theo kannst du jetzt auch im Kampf rufen – dann rennt er rein und hilft dir.
   Und hast du ihn draußen gerufen und der Kampf fängt an, bevor er da ist, kommt er nach! 🧢🏃
 - 🆕 Version 8: Theo wartet an seinem Haus am Anfang vom Level. Mit dem Theo-Knopf rufst du ihn
