@@ -97,7 +97,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 11;
+const GAME_VERSION = 12;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -151,7 +151,7 @@ addEventListener('resize',resize);
 const BY=()=>VH*.78+camY;               // Bildschirmhöhe des Bodens (Höhe 0)
 const say=s=>{hint.textContent=s;hint.style.opacity=1};
 function showStars(){$('stars').textContent='Level '+S.level+' · ⭐ '+S.done.filter(i=>i<NDOORS).length+' / '+NDOORS}
-function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const act=mode==='laufen'||mode==='kampf'||mode==='falle';moves.classList.toggle('off',!act);$('items').style.display=act?'flex':'none';$('theoBtn').classList.toggle('off',!(mode==='laufen'||mode==='kampf'));$('exitBtn').style.display=mode==='innen'?'block':'none';if(typeof TH!=='undefined')$('theoBtn').innerHTML=(mode==='kampf'&&F?F.theo&&!F.theo.leaving:TH.st==='dabei'||TH.st==='kommt')?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
+function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const hq=mode==='innen'&&IN&&IN.typ==='hq',act=mode==='laufen'||mode==='kampf'||mode==='falle'||hq;moves.classList.toggle('off',!act||!!(IN&&IN.lift));$('items').style.display=act&&!hq?'flex':'none';$('theoBtn').classList.toggle('off',!(mode==='laufen'||mode==='kampf'));$('exitBtn').style.display=mode==='innen'&&IN&&IN.typ!=='hq'&&!IN.lift?'block':'none';if(typeof TH!=='undefined')$('theoBtn').innerHTML=(mode==='kampf'&&F?F.theo&&!F.theo.leaving:TH.st==='dabei'||TH.st==='kommt')?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
 
 // ---------- Figuren zeichnen ----------
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -390,13 +390,14 @@ function loop(now){
 // ---------- Schlagen, Treten, Laser (immer!) ----------
 function splitter(x,h,c){for(let i=0;i<14;i++)parts.push({x,h:h+rnd(5,35),vx:rnd(-220,220),vy:rnd(150,450),t:rnd(.5,.9),c:c||(i%2?'#8c8c96':'#a9a9b3')})}
 function attack(k){
-  if(!(mode==='laufen'||mode==='kampf'||mode==='falle'))return;
+  if(!(mode==='laufen'||mode==='kampf'||mode==='falle'||(mode==='innen'&&IN&&IN.typ==='hq'&&!IN.lift)))return;
   if(k==='punch'){if(cdP>0)return;cdP=.22}
   if(k==='kick'){if(cdK>0)return;cdK=.38}
   if(k==='laser'){if(cdL>0)return;cdL=.3}
   if(k==='water'){if(cdW>0)return;cdW=.35}
   pose=k;poseT=k==='laser'?.3:.2;hint.style.opacity=0;
   if(mode==='kampf'){fightAttack(k);return}
+  if(mode==='innen'){hqAttack(k);return}
   if(mode==='falle'){if(k==='laser'&&T)beam={x1:T.hx+9,h:86+trapLift(),x2:T.hx+60,t:.2};if(k==='water'&&T)beam={w:1,x1:T.hx+44,h:58+trapLift(),x2:T.hx+90,t:.25};let dm=k==='kick'?7:k==='punch'?5:3;if(k==='punch'&&power>0){power--;dm=18}trapHit(dm);return}
   if(k==='water'){ // Wasser spritzt weit und schubst Gehilfen weg, Steine bleiben aber heil
     beam={w:1,x1:S.x+S.dir*44,h:S.y+58,x2:S.x+S.dir*380,t:.3};
@@ -439,6 +440,7 @@ cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',()=
 function tap(e){
   const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/K,py=(e.clientY-r.top)/K;
   if(mode==='innen'){insideTap(px,py);return}
+
   if(mode==='kampf'){const h=F.h,base=VH*.78;if(S.cape&&Math.abs(px-(h.x-h.dir*14))<34&&py>base-h.y-110&&py<base-h.y){capeOff()}return}
   const wx=px+cam,hy=sy(S.y);
   if(S.cape&&Math.abs(wx-(S.x-S.dir*14))<34&&py>hy-110&&py<hy){capeOff();return}
@@ -675,6 +677,7 @@ const THEO_HOUSE=60;
 const placeX=i=>i<0?THEO_HOUSE:SHOPS[i];
 function openPlace(i){i<0?openTheoHouse():openShop(i)}
 let IN=null;
+let hqHits=0;
 function openShop(i){
   const key=S.level+'-'+i,used=S.shops.includes(key);
   // Auf dem Regal stehen jedes Mal andere Erfindungen
@@ -688,6 +691,7 @@ function openTheoHouse(){
 function inSay(who,text){IN.msg={who,text};IN.msgT=3.5}
 $('exitBtn').onclick=()=>{if(mode!=='innen')return;IN=null;mode='laufen';S.y=floorAt(S.x);ui();say('Weiter geht\'s! 🦸')};
 function insideTap(px,py){
+  if(IN.lift)return;
   for(const h of IN.hits){if(Math.hypot(px-h.x,py-h.y)<h.r){h.act();return}}
 }
 function bubble(x,y,text,right){
@@ -713,13 +717,18 @@ function inventor(x,y){ // der Erfinder sitzt hinter dem Tisch und bastelt
   g.restore();
 }
 function insideStep(dt){
-  IN.t+=dt;IN.msgT-=dt;
+  IN.t+=dt;IN.msgT-=dt;if(IN.dw)IN.dw*=Math.pow(.02,dt);
+  if(IN.lift){IN.lift.t+=dt;if(IN.lift.t>=2.2){const to=IN.lift.to;
+    IN=to==='hq'?{typ:'hq',t:0,hits:[],msg:null,msgT:0,dw:0}:{typ:'theo',t:0,hits:[],msg:null,msgT:0,home:TH.st==='home',back:1};ui();
+    if(to==='theo')inSay('hero','Wieder oben! ⬆️')}return}
   if(IN.typ==='werkstatt'){
     if(IN.t>.4&&!IN.s1){IN.s1=1;inSay('hero','Hallo Erfinder! 👋')}
     if(IN.t>2.4&&!IN.s2){IN.s2=1;inSay('erf',IN.used?'Hallo Super Jonah! Ich baue gerade Neues. Komm im nächsten Level wieder!':'Hallo Super Jonah! Nimm dir eine Erfindung vom Regal!')}
     if(Math.random()<dt*12)parts.push({x:VW*.34+rnd(-20,20),h:96,vx:rnd(-80,80),vy:rnd(80,220),t:rnd(.2,.5),c:Math.random()<.5?'#ffd23f':'#fff3a0'});
+  }else if(IN.typ==='hq'){
+    if(IN.t>.6&&!IN.s1){IN.s1=1;inSay('hero','Mein geheimes Hauptquartier! 😎')}
   }else{
-    if(IN.t>.4&&!IN.s1){IN.s1=1;inSay(IN.home?'theo':'hero',IN.home?'Hallo Super Jonah! Soll ich mitkommen? Tipp mich an!':TH.st==='dabei'?'Theo ist ja schon bei mir! 😄':'Theo ist gerade nicht zu Hause.')}
+    if(IN.t>.4&&!IN.s1&&!IN.back){IN.s1=1;inSay(IN.home?'theo':'hero',IN.home?'Hallo Super Jonah! Soll ich mitkommen? Tipp mich an!':TH.st==='dabei'?'Theo ist ja schon bei mir! 😄':'Theo ist gerade nicht zu Hause.')}
   }
 }
 function drawInside(){
@@ -747,18 +756,83 @@ function drawInside(){
     hero(VW*.09,base,1,1,{cape:S.cape});
     if(TH.st==='dabei')theo(VW*.04+20,base,1,1,{});
     if(IN.msg&&IN.msgT>0){if(IN.msg.who==='hero')bubble(VW*.09,base-110,IN.msg.text);else bubble(tx,ty-120,IN.msg.text)}
-  }else{
+  }else if(IN.typ==='hq')drawHQ(base);
+  else{
     g.fillStyle='#bfe3ff';g.fillRect(0,0,VW,base);g.fillStyle='#a9d6fb';for(let x=0;x<VW;x+=60)for(let y=20;y<base;y+=60){g.beginPath();g.arc(x+30,y,6,0,7);g.fill()}
     g.fillStyle='#c48a4a';g.fillRect(0,base,VW,VH-base);g.fillStyle='#b07a3e';for(let x=0;x<VW;x+=70)g.fillRect(x,base,3,VH-base);
     // Bett, Poster, Schreibtisch, Propellermützen
-    const bx=VW*.62;g.fillStyle='#8e5a2b';g.fillRect(bx,base-60,VW*.32,60);g.fillStyle='#3fae4a';rr(bx+8,base-80,VW*.32-16,34,10);g.fillStyle='#fff';rr(bx+VW*.32-70,base-92,56,26,10);
+    const bx=VW*.52,bw=VW*.24;g.fillStyle='#8e5a2b';g.fillRect(bx,base-60,bw,60);g.fillStyle='#3fae4a';rr(bx+8,base-80,bw-16,34,10);g.fillStyle='#fff';rr(bx+bw-62,base-92,50,26,10);
+    // der kleine geheime Fahrstuhl hinten in der Ecke
+    drawLiftDoor(VW*.88,base,'⬇️','Tipp mich an!');
     g.fillStyle='#fff';g.fillRect(VW*.42,base*.2,VW*.12,base*.22);g.font='48px sans-serif';g.textAlign='center';g.fillText('🦸',VW*.48,base*.36);
     g.font='800 14px "Baloo 2",sans-serif';g.fillStyle='#2b1b0e';g.fillText('Super Jonah ist mein Freund!',VW*.48,base*.47);
     g.fillStyle='#a0703f';g.fillRect(VW*.2,base-70,VW*.16,12);g.fillRect(VW*.21,base-58,8,58);g.fillRect(VW*.35-8,base-58,8,58);g.font='26px sans-serif';g.fillText('🎮',VW*.25,base-76);g.fillText('📚',VW*.31,base-76);
     hero(VW*.09,base,1,1,{cape:S.cape});
     if(IN.home||TH.st==='dabei'){const x=IN.home?VW*.5:VW*.16;theo(x,base,1,-1,{});if(IN.home)IN.hits.push({x,y:base-60,r:60,act:()=>{TH.st='dabei';TH.x=S.x-60;IN.home=false;inSay('theo','Juhu! Los geht\'s! 🚀');ui()}})}
+    if(IN.lift)return drawLiftRide();
     if(IN.msg&&IN.msgT>0){if(IN.msg.who==='theo')bubble(IN.home?VW*.5:VW*.16,base-120,IN.msg.text,true);else bubble(VW*.09,base-110,IN.msg.text)}
   }
+}
+// ---------- Fahrstuhl und Hauptquartier unter der Erde ----------
+function drawLiftDoor(x,base,arrow,label){
+  const w=Math.max(70,VW*.11),h=160;
+  g.fillStyle='#55697e';rr(x-w/2-8,base-h-12,w+16,h+12,8);
+  g.fillStyle='#9fb3c8';g.fillRect(x-w/2,base-h,w/2-2,h);g.fillRect(x+2,base-h,w/2-2,h);
+  g.fillStyle='#2b3a55';rr(x-18,base-h-44,36,28,6);g.fillStyle='#ffd23f';g.font='800 18px sans-serif';g.textAlign='center';g.fillText(arrow,x,base-h-24);
+  g.fillStyle='#ffe27a';g.beginPath();g.arc(x+w/2+16,base-80,7,0,7);g.fill();
+  g.fillStyle=IN.typ==='hq'?'#fff':'#2b1b0e';g.font='800 13px "Baloo 2",sans-serif';g.fillText(label,x,base+18);
+  IN.hits.push({x,y:base-h/2,r:Math.max(60,w*.7),act:()=>{IN.lift={t:0,to:IN.typ==='hq'?'theo':'hq'};IN.msg=null;ui()}});
+}
+function drawLiftRide(){ // Fahrt durch den Schacht
+  const L=IN.lift,down=L.to==='hq',p=Math.min(1,L.t/2.2);
+  g.fillStyle='#1a1f2b';g.fillRect(0,0,VW,VH);
+  g.fillStyle='#2e3747';for(let y=((down?-1:1)*L.t*700)%80-80;y<VH;y+=80)g.fillRect(0,y,VW,10);
+  g.fillStyle='#55697e';const cx=VW/2,cy=VH*.55;rr(cx-70,cy-120,140,150,10);g.fillStyle='#ffe27a';g.fillRect(cx-60,cy-112,120,6);
+  hero(cx,cy+22,.9,1,{cape:S.cape});if(TH.st==='dabei')theo(cx-40,cy+22,.8,1,{});
+  g.fillStyle='#fff';g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';
+  g.fillText(down?'⬇️ Runter ins Hauptquartier …':'⬆️ Hoch zu Theos Zimmer …',cx,VH*.18);
+  g.font='800 18px "Baloo 2",sans-serif';g.fillText(down?'Tiefe: '+Math.round(p*100)+' m':'',cx,VH*.18+30);
+}
+function drawHQ(base){
+  g.fillStyle='#1c2a44';g.fillRect(0,0,VW,base);g.strokeStyle='#24365a';g.lineWidth=2;for(let x=0;x<VW;x+=60){g.beginPath();g.moveTo(x,0);g.lineTo(x,base);g.stroke()}
+  for(let y=40;y<base;y+=70){g.beginPath();g.moveTo(0,y);g.lineTo(VW,y);g.stroke()}
+  g.fillStyle='#ffe27a';for(let x=50;x<VW;x+=160){g.beginPath();g.ellipse(x,6,30,6,0,0,7);g.fill()}
+  g.fillStyle='#2b3a55';g.fillRect(0,base,VW,VH-base);g.fillStyle='#ffd23f';for(let x=0;x<VW;x+=60)g.fillRect(x,base,30,6);
+  // großes SJ-Zeichen
+  g.fillStyle='#e3262d';g.beginPath();g.arc(VW*.62,base*.2,38,0,7);g.fill();g.fillStyle='#fff';g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('SJ',VW*.62,base*.2+11);
+  // großer Bildschirm
+  const sx=VW*.04,sw=Math.min(VW*.44,360),st=base*.12,sh=Math.min(200,base*.55);
+  g.fillStyle='#5a6f94';rr(sx-8,st-8,sw+16,sh+16,10);g.fillStyle='#0b1424';g.fillRect(sx,st,sw,sh);
+  const lines=['🛰️ HAUPTQUARTIER','Level: '+S.level+' von 10','Sterne: '+S.done.filter(i=>i<NDOORS).length+' / '+NDOORS,'Erfindungen: '+(S.items.map(k=>GADGETS[k].e).join(' ')||'keine'),'Nächster Gegner: '+(S.level>=10?'alle Erzfeinde!':ERZFEINDE[S.level-1]),'Theo: '+(TH.st==='dabei'?'bei dir 🧢':'zu Hause 🏠')];
+  g.textAlign='left';lines.forEach((l,i)=>{g.fillStyle=i?'#7dffb0':'#ffd23f';g.font=(i?'600 ':'800 ')+Math.min(17,sh/8)+'px "Baloo 2",sans-serif';g.fillText(l,sx+12,st+26+i*(sh-20)/6,sw-20)});
+  if(Math.sin(t*3)>0){g.fillStyle='#7dffb0';g.fillRect(sx+sw-20,st+sh-16,8,8)}
+  // Pokal-Regal: ein Pokal für jedes geschaffte Level
+  const px=VW*.5,pw=VW*.3,py=base-245;g.fillStyle='#6b4a2b';g.fillRect(px,py,pw,10);
+  const n=S.level-1;g.textAlign='center';
+  if(n>0){g.font='28px sans-serif';for(let i=0;i<n;i++)g.fillText('🏆',px+16+(i%9)*Math.min(30,(pw-20)/9),py-6)}
+  else{g.font='600 13px "Baloo 2",sans-serif';g.fillStyle='#ffe9a8';g.fillText('Noch keine Pokale – besiege den Erzfeind!',px+pw/2,py-8,pw)}
+  g.font='800 13px "Baloo 2",sans-serif';g.fillStyle='#ffe9a8';g.fillText('Pokale 🏆',px+pw/2,py+26);
+  // Trainings-Puppe
+  const dx=VW*.74,hx=VW*.6;
+  g.save();g.translate(dx,base);g.rotate(Math.sin(t*25)*(IN.dw||0));
+  g.fillStyle='#6b4a2b';g.fillRect(-5,-60,10,60);g.fillStyle='#c9a46a';rr(-24,-140,48,84,20);g.beginPath();g.arc(0,-158,18,0,7);g.fill();
+  g.fillStyle='#e3262d';g.beginPath();g.arc(0,-100,16,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(0,-100,9,0,7);g.fill();g.fillStyle='#e3262d';g.beginPath();g.arc(0,-100,4,0,7);g.fill();
+  g.restore();
+  g.fillStyle='#fff';g.font='800 15px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('Training: '+hqHits+' Treffer',dx,base+20);
+  if((IN.dw||0)>.08){g.font='800 28px "Baloo 2",sans-serif';g.fillStyle='#ffd23f';g.fillText(pose==='kick'?'WUMMS!':pose==='laser'?'ZAPP!':pose==='water'?'PLATSCH!':'POW!',dx,base-190)}
+  drawLiftDoor(VW*.92,base,'⬆️','Nach oben');
+  drawFx(0,base);
+  if(TH.st==='dabei')theo(VW*.48,base,1,1,{});
+  hero(hx,base,1,1,{cape:S.cape,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser',water:poseT>0&&pose==='water'});
+  if(IN.lift)return drawLiftRide();
+  if(IN.msg&&IN.msgT>0)bubble(hx,base-110,IN.msg.text);
+}
+function hqAttack(k){
+  if(!IN||IN.typ!=='hq')return;
+  const hx=VW*.6,dx=VW*.74;
+  if(k==='laser')beam={x1:hx+9,h:86,x2:dx,t:.2};
+  if(k==='water')beam={w:1,x1:hx+44,h:58,x2:dx-10,t:.25};
+  IN.dw=k==='kick'?.5:k==='punch'?.35:.25;hqHits++;
 }
 function takeGadget(j){
   const k=IN.items[j];if(!k)return;

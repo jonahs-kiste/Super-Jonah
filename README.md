@@ -5,6 +5,9 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 12: Das geheime Hauptquartier! 🛗 In Theos Zimmer steht hinten ein kleiner Fahrstuhl,
+  der unter die Erde fährt. Unten: großer Bildschirm mit Level, Sternen, Erfindungen und nächstem
+  Gegner, ein Pokal-Regal 🏆 (ein Pokal pro geschafftem Level) und eine Trainings-Puppe 🥊.
 - 🆕 Version 11: Du kannst wirklich in die Werkstatt und in Theos Haus hineingehen! 🏠🔧 Der Erfinder
   sitzt hinter seinem Tisch und bastelt (mit Funken ✨), seine Erfindungen stehen im Regal – sag
   „Hallo Erfinder!" und tipp eine an. In Theos Zimmer tippst du Theo an, dann kommt er mit.
