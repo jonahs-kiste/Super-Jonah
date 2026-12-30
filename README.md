@@ -5,6 +5,9 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 5: Der Erzfeind hat Blitz-Gehilfen ⚡! Sie laufen draußen herum (schnell weghauen,
+  sonst gibt es einen Kampf), helfen ihm im Endkampf (manche kommen von hinten), bewachen sein
+  Versteck und entführen Leute für ihn. Ein Tritt trifft alle Gegner in der Nähe.
 - 🆕 Version 4: Neue Falle! Manchmal wickelt der Erzfeind Super Jonah in Ketten ⛓️ und lässt
   ihn langsam in ein Becken mit Säure 🧪 hinunter. Spreng die Ketten, bevor du unten bist!
 - 🆕 Version 3: Der Erzfeind entführt Super Jonah! Manchmal kommt er beim Laufen angeflogen und
