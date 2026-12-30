@@ -5,6 +5,8 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 7: Theo ist da! 🧢 Super Jonahs Gehilfe ist ein ganz normaler Junge (kein Superheld).
+  Er läuft immer mit, kämpft in jedem Kampf mit und gibt bei Rätseln Tipps („💡 Theo fragen").
 - 🆕 Version 6: Die riesige Armee! Manchmal rückt der Erzfeind draußen mit einer riesigen Armee
   von Blitz-Gehilfen an (35 in Level 1, mehr in höheren Leveln). Er steht ganz vorne und schickt
   zuerst seine Gehilfen in Wellen los. Sind alle besiegt, kämpft er selbst! 😈⚡
