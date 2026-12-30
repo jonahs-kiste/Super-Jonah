@@ -5,6 +5,9 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 15: Der Fahrstuhl ist jetzt in Theos Schrank versteckt 🚪 und braucht einen
+  Geheim-Code 🔒! Beim ersten Mal denkst du dir 4 Zahlen aus (sie bleiben nur auf deinem Gerät).
+  Vergessen? Theo flüstert ihn dir zu. 🧢
 - 🆕 Version 14: Die Räume im Hauptquartier sind jetzt hinter Türen! 🚪 Unten kommst du in einen
   Flur, tippst eine Tür an, sie geht auf und du bist im Raum. Die Tür zum Portal-Raum 🌀 ist noch zu.
 - 🆕 Version 13: Im Hauptquartier kannst du herumlaufen! Es hat 5 Räume: Eingangshalle,

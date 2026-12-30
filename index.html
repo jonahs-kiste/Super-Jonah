@@ -97,7 +97,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 14;
+const GAME_VERSION = 15;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -140,8 +140,8 @@ const GADGETS={
   dietrich:{e:'🗝️',n:'Super-Dietrich',d:'Knackt Käfig und Ketten sofort'}
 };
 try{const a=JSON.parse(localStorage.getItem('superjona1')||'{}');if(typeof a.cape==='boolean')S.cape=a.cape}catch(e){}
-try{const d=JSON.parse(localStorage.getItem('superjona2')||'null');if(d){if(Array.isArray(d.done))S.done=d.done.filter(i=>i>=0&&i<doors.length);if(typeof d.cape==='boolean')S.cape=d.cape;if(d.level>=1)S.level=Math.min(10,d.level|0);if(Array.isArray(d.items))S.items=d.items.filter(k=>GADGETS[k]).slice(0,5);if(Array.isArray(d.shops))S.shops=d.shops}}catch(e){}
-function save(){try{localStorage.setItem('superjona2',JSON.stringify({done:S.done,cape:S.cape,level:S.level,items:S.items,shops:S.shops}))}catch(e){}}
+try{const d=JSON.parse(localStorage.getItem('superjona2')||'null');if(d){if(Array.isArray(d.done))S.done=d.done.filter(i=>i>=0&&i<doors.length);if(typeof d.cape==='boolean')S.cape=d.cape;if(d.level>=1)S.level=Math.min(10,d.level|0);if(Array.isArray(d.items))S.items=d.items.filter(k=>GADGETS[k]).slice(0,5);if(Array.isArray(d.shops))S.shops=d.shops;if(typeof d.code==='string'&&/^\d{4}$/.test(d.code))S.code=d.code}}catch(e){}
+function save(){try{localStorage.setItem('superjona2',JSON.stringify({done:S.done,cape:S.cape,level:S.level,items:S.items,shops:S.shops,code:S.code||''}))}catch(e){}}
 
 let W=0,H=0,K=1,VW=0,VH=0,cam=0,camY=0,last=0,t=0,walkT=0,mode='laufen',openT=0,inT=0,cur=-1,target=null,flying=false;
 let drag=null,pose='',poseT=0,cdP=0,cdK=0,cdL=0,cdW=0,beam=null,parts=[],shake=0;
@@ -720,8 +720,8 @@ function inventor(x,y){ // der Erfinder sitzt hinter dem Tisch und bastelt
 }
 function insideStep(dt){
   IN.t+=dt;IN.msgT-=dt;if(IN.dw)IN.dw*=Math.pow(.02,dt);
-  if(IN.lift){IN.lift.t+=dt;if(IN.lift.t>=2.2){const to=IN.lift.to;
-    IN=to==='hq'?{typ:'hq',t:0,hits:[],msg:null,msgT:0,dw:0,x:0,fx:HQ_LIFT+90,room:null,dir:1,cam:0}:{typ:'theo',t:0,hits:[],msg:null,msgT:0,home:TH.st==='home',back:1};ui();
+  if(IN.lift){IN.lift.t+=dt;if(IN.lift.t>=2.2){const to=IN.lift.to;hint.style.opacity=0;
+    IN=to==='hq'?{typ:'hq',t:0,hits:[],msg:null,msgT:0,dw:0,x:0,fx:HQ_LIFT+90,room:null,dir:1,cam:0}:{typ:'theo',t:0,hits:[],msg:null,msgT:0,home:TH.st==='home',back:1,schrank:-1};ui();
     if(to==='theo')inSay('hero','Wieder oben! ⬆️')}return}
   if(IN.typ==='werkstatt'){
     if(IN.t>.4&&!IN.s1){IN.s1=1;inSay('hero','Hallo Erfinder! 👋')}
@@ -779,7 +779,7 @@ function drawInside(){
     // Bett, Poster, Schreibtisch, Propellermützen
     const bx=VW*.52,bw=VW*.24;g.fillStyle='#8e5a2b';g.fillRect(bx,base-60,bw,60);g.fillStyle='#3fae4a';rr(bx+8,base-80,bw-16,34,10);g.fillStyle='#fff';rr(bx+bw-62,base-92,50,26,10);
     // der kleine geheime Fahrstuhl hinten in der Ecke
-    drawLiftDoor(VW*.88,base,'⬇️','Tipp mich an!');
+    drawSchrank(VW*.86,base);
     g.fillStyle='#fff';g.fillRect(VW*.42,base*.2,VW*.12,base*.22);g.font='48px sans-serif';g.textAlign='center';g.fillText('🦸',VW*.48,base*.36);
     g.font='800 14px "Baloo 2",sans-serif';g.fillStyle='#2b1b0e';g.fillText('Super Jonah ist mein Freund!',VW*.48,base*.47);
     g.fillStyle='#a0703f';g.fillRect(VW*.2,base-70,VW*.16,12);g.fillRect(VW*.21,base-58,8,58);g.fillRect(VW*.35-8,base-58,8,58);g.font='26px sans-serif';g.fillText('🎮',VW*.25,base-76);g.fillText('📚',VW*.31,base-76);
@@ -790,6 +790,49 @@ function drawInside(){
   }
 }
 // ---------- Fahrstuhl und Hauptquartier unter der Erde ----------
+// Der Schrank in Theos Zimmer – dahinter versteckt sich der Fahrstuhl
+function drawSchrank(x,base){
+  const w=Math.max(96,VW*.14),h=200,o=IN.schrank?Math.min(1,(IN.t-IN.schrank)/.5):0;
+  // dahinter: der Fahrstuhl mit Zahlenfeld
+  g.fillStyle='#55697e';g.fillRect(x-w/2,base-h,w,h);
+  g.fillStyle='#9fb3c8';g.fillRect(x-w/2+10,base-h+20,w/2-12,h-20);g.fillRect(x+2,base-h+20,w/2-12,h-20);
+  g.fillStyle='#2b3a55';rr(x+w/2-34,base-h+60,22,34,4);g.fillStyle='#7dffb0';for(let i=0;i<3;i++)for(let j=0;j<3;j++)g.fillRect(x+w/2-31+j*6,base-h+64+i*9,4,6);
+  // die Schranktüren klappen auf
+  g.fillStyle='#8e5a2b';g.fillRect(x-w/2,base-h,w/2*(1-o*.9),h);g.fillRect(x+w/2-w/2*(1-o*.9),base-h,w/2*(1-o*.9),h);
+  g.fillStyle='#6b4a2b';g.fillRect(x-w/2-6,base-h-12,w+12,14);g.fillRect(x-w/2-6,base-6,w+12,6);
+  if(o<.5){g.fillStyle='#ffd23f';g.beginPath();g.arc(x-8,base-h/2,5,0,7);g.arc(x+8,base-h/2,5,0,7);g.fill()}
+  g.fillStyle='#2b1b0e';g.font='800 13px "Baloo 2",sans-serif';g.textAlign='center';g.fillText(o>.5?'🔒 Code eingeben':'Schrank',x,base+18);
+  IN.hits.push({x,y:base-h/2,r:Math.max(70,w*.7),act:()=>{if(!IN.schrank)IN.schrank=IN.t;setTimeout(openCode,450)}});
+}
+// Geheim-Code: beim ersten Mal ausdenken, danach eingeben. Er bleibt nur auf diesem Gerät.
+function openCode(){
+  if(mode!=='innen'||!IN||IN.typ!=='theo')return;
+  let input='',first=null;const neu=!S.code;
+  room.style.background='rgba(10,20,40,.55)';room.classList.add('on');$('exitBtn').style.display='none';
+  const show=(msg)=>{
+    const title=neu?(first?'Nochmal zur Sicherheit!':'Neuer Geheim-Code'):'🔒 Geheim-Code';
+    const info=msg||(neu?(first?'Tippe den Code nochmal.':'Denk dir 4 Zahlen aus, die nur du und Theo kennt!'):'Nur du und Theo kennt den Code.');
+    box.innerHTML='<div class="villain">🔐</div><h2>'+title+'</h2><p id="ci">'+info+'</p><div class="word" style="letter-spacing:14px">'+('●'.repeat(input.length)+'○'.repeat(4-input.length))+'</div>'+
+      '<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));max-width:260px">'+[1,2,3,4,5,6,7,8,9,'⌫',0,'✖️'].map(k=>'<button data-k="'+k+'" style="font-size:26px;font-weight:800;aspect-ratio:auto;height:58px;color:#2b1b0e">'+k+'</button>').join('')+'</div>'+
+      (neu?'':'<button class="tip" id="vergessen" style="margin-top:10px">🧢 Code vergessen? Theo fragen</button>');
+    box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k));
+    const v=$('vergessen');if(v)v.onclick=()=>{$('ci').textContent='🧢 Theo flüstert: „Der Code ist '+S.code+'!"';};
+  };
+  const close=()=>{room.classList.remove('on');ui()};
+  const press=k=>{
+    if(k==='✖️'){close();return}
+    if(k==='⌫'){input=input.slice(0,-1);show();return}
+    if(input.length>=4)return;input+=k;show();
+    if(input.length<4)return;
+    setTimeout(()=>{
+      if(neu&&!first){first=input;input='';show();return}
+      if(neu){if(input===first){S.code=input;save();close();inSay('hero','Code gespeichert! Ab nach unten! 🤫');IN.lift={t:0,to:'hq'};ui()}else{first=null;input='';show('Die Codes waren nicht gleich. Nochmal von vorn!')}return}
+      if(input===S.code){close();inSay('hero','Richtig! 🔓');IN.lift={t:0,to:'hq'};ui()}
+      else{input='';show('❌ Falscher Code! Nochmal versuchen.')}
+    },250);
+  };
+  show();
+}
 function drawLiftDoor(x,base,arrow,label){
   const w=Math.max(70,VW*.11),h=160;
   g.fillStyle='#55697e';rr(x-w/2-8,base-h-12,w+16,h+12,8);
@@ -1278,7 +1321,7 @@ window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done,level:S.level
 function start(d){
   if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;if(d&&d.level)S.level=d.level;
   resetRocks();resetGangs();resize();S.y=floorAt(S.x);renderItems();showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
-  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,hqScreens,openShop,openTheoHouse,get IN(){return IN},useItem,giveItem,sendDrone,get drone(){return drone},riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
+  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,openCode,hqScreens,openShop,openTheoHouse,get IN(){return IN},useItem,giveItem,sendDrone,get drone(){return drone},riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
