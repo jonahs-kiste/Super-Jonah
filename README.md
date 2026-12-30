@@ -5,6 +5,8 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 14: Die Räume im Hauptquartier sind jetzt hinter Türen! 🚪 Unten kommst du in einen
+  Flur, tippst eine Tür an, sie geht auf und du bist im Raum. Die Tür zum Portal-Raum 🌀 ist noch zu.
 - 🆕 Version 13: Im Hauptquartier kannst du herumlaufen! Es hat 5 Räume: Eingangshalle,
   Kommandozentrale, Überwachungsraum, Trainingsraum und Pokal-Raum. Im Überwachungsraum zeigen
   6 Live-Bildschirme, wer entführt wurde 🆘, wo Gehilfen sind ⚡ und ob die Armee anrückt 😈.
