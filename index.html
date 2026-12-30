@@ -89,6 +89,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
       <button id="mLaser"><b>👀</b>Laser</button>
       <button id="mWater"><b>💧</b>Wasser</button>
     </div>
+    <button id="exitBtn" class="big" style="position:absolute;left:12px;bottom:14px;display:none;z-index:4;margin:0">🚪 Raus</button>
     <div id="upd"><span id="updText">🆕 Neue Version ist fertig!</span><button id="updGo">Jetzt holen 🔄</button></div>
     <div id="room"><div id="box"></div></div>
   </div>
@@ -96,7 +97,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 10;
+const GAME_VERSION = 11;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -150,7 +151,7 @@ addEventListener('resize',resize);
 const BY=()=>VH*.78+camY;               // Bildschirmhöhe des Bodens (Höhe 0)
 const say=s=>{hint.textContent=s;hint.style.opacity=1};
 function showStars(){$('stars').textContent='Level '+S.level+' · ⭐ '+S.done.filter(i=>i<NDOORS).length+' / '+NDOORS}
-function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const act=mode==='laufen'||mode==='kampf'||mode==='falle';moves.classList.toggle('off',!act);$('items').style.display=act?'flex':'none';$('theoBtn').classList.toggle('off',!(mode==='laufen'||mode==='kampf'));if(typeof TH!=='undefined')$('theoBtn').innerHTML=(mode==='kampf'&&F?F.theo&&!F.theo.leaving:TH.st==='dabei'||TH.st==='kommt')?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
+function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const act=mode==='laufen'||mode==='kampf'||mode==='falle';moves.classList.toggle('off',!act);$('items').style.display=act?'flex':'none';$('theoBtn').classList.toggle('off',!(mode==='laufen'||mode==='kampf'));$('exitBtn').style.display=mode==='innen'?'block':'none';if(typeof TH!=='undefined')$('theoBtn').innerHTML=(mode==='kampf'&&F?F.theo&&!F.theo.leaving:TH.st==='dabei'||TH.st==='kommt')?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
 
 // ---------- Figuren zeichnen ----------
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -356,7 +357,7 @@ function move(b,dt,v,fl,minX,maxX,flyMax){
 function step(dt){
   let v=inputV();
   if(v)shopT=null;
-  if(!v&&shopT!==null){const dx=SHOPS[shopT]-S.x;if(Math.abs(dx)<10&&S.y<=floorAt(S.x)+1){const k=shopT;shopT=null;openShop(k);return}v=Math.sign(dx)*.9}
+  if(!v&&shopT!==null){const dx=placeX(shopT)-S.x;if(Math.abs(dx)<10&&S.y<=floorAt(S.x)+1){const k=shopT;shopT=null;openPlace(k);return}v=Math.sign(dx)*.9}
   if(!v&&target!==null){const dx=doors[target].x-S.x;if(Math.abs(dx)<6&&S.y<=floorAt(S.x)+1){S.x=doors[target].x;openDoor(target);target=null;return}v=Math.sign(dx)*.9}
   const stop=move(S,dt,v,floorAt,40,WORLD-60,th(S.x)+330);
   if(stop!==false&&v){const isWall=WALLS.some(w=>Math.abs(S.x+S.dir*40-w.x)<w.w+30);
@@ -375,12 +376,13 @@ function loop(now){
   else if(mode==='auf'){openT=Math.min(1,openT+dt*2.2);if(openT>=1){mode='rein';inT=0}}
   else if(mode==='rein'){inT+=dt*1.6;walkT+=dt;if(inT>=1)enter(cur)}
   else if(mode==='kampf')fightStep(dt);
+  else if(mode==='innen'&&IN)insideStep(dt);
   else if(mode==='entf')kidStep(dt);
   else if(mode==='falle')trapStep(dt);
   cam+=((S.x-VW*.4)-cam)*Math.min(1,dt*6);cam=clamp(cam,0,Math.max(0,WORLD-VW));
   if(mode!=='entf')camY+=(Math.max(0,S.y-VH*.42)-camY)*Math.min(1,dt*4);
   g.save();if(shake>0)g.translate(Math.sin(t*90)*6,0);
-  if(mode==='kampf'&&F)drawFight();else if(mode==='falle'&&T)drawTrap();else drawWorld();
+  if(mode==='kampf'&&F)drawFight();else if(mode==='falle'&&T)drawTrap();else if(mode==='innen'&&IN)drawInside();else drawWorld();
   g.restore();
   requestAnimationFrame(loop);
 }
@@ -416,12 +418,13 @@ addEventListener('keydown',e=>{if(e.key==='a')attack('punch');if(e.key==='s')att
 
 // ---------- Finger ----------
 cv.addEventListener('pointerdown',e=>{
-  if(!(mode==='laufen'||mode==='kampf'))return;
+  if(!(mode==='laufen'||mode==='kampf'||mode==='innen'))return;
   cv.setPointerCapture(e.pointerId);
   drag={sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,t:performance.now(),moved:false,up:false};target=null;
 });
 cv.addEventListener('pointermove',e=>{
   if(!drag)return;drag.x=e.clientX;drag.y=e.clientY;
+  if(mode==='innen')return;
   const dx=drag.x-drag.sx,dy=drag.y-drag.sy;
   if(Math.hypot(dx,dy)>14)drag.moved=true;
   if(dy<-40&&!drag.up){drag.up=true;
@@ -435,11 +438,13 @@ function endDrag(e){if(!drag)return;const d=drag;drag=null;flying=false;if(!d.mo
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',()=>{drag=null;flying=false});
 function tap(e){
   const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/K,py=(e.clientY-r.top)/K;
+  if(mode==='innen'){insideTap(px,py);return}
   if(mode==='kampf'){const h=F.h,base=VH*.78;if(S.cape&&Math.abs(px-(h.x-h.dir*14))<34&&py>base-h.y-110&&py<base-h.y){capeOff()}return}
   const wx=px+cam,hy=sy(S.y);
   if(S.cape&&Math.abs(wx-(S.x-S.dir*14))<34&&py>hy-110&&py<hy){capeOff();return}
   const si=SHOPS.findIndex(x=>{const gy=sy(th(x));return Math.abs(wx-x)<80&&py>gy-190&&py<gy+10});
   if(si>=0){if(Math.abs(S.x-SHOPS[si])<50&&S.y<=floorAt(S.x)+1)openShop(si);else{shopT=si;target=null;say('Auf zur Werkstatt vom Erfinder! 🔧')}return}
+  {const gy=sy(0);if(Math.abs(wx-THEO_HOUSE)<55&&py>gy-145&&py<gy+10){if(Math.abs(S.x-THEO_HOUSE)<40&&S.y<=floorAt(S.x)+1)openPlace(-1);else{shopT=-1;target=null;say('Auf zu Theos Haus! 🏠')}return}}
   const i=doors.findIndex(d=>{const gy=sy(th(d.x));return Math.abs(wx-d.x)<(d.big?70:58)&&py>gy-(d.big?210:170)&&py<gy+10});
   if(i<0)return;shopT=null;
   if(S.done.includes(i)&&!doors[i].big){say('Hier warst du schon! ⭐ Weiter geht\'s!');return}
@@ -653,7 +658,7 @@ const SHOPS=[330,3100,6450];
 let shopT=null;
 function drawHouses(){
   // Theos Haus
-  let x=40-cam;if(x>-120&&x<VW+120){const y=sy(0);g.fillStyle='#f4d58d';g.fillRect(x-45,y-90,90,90);g.fillStyle='#c0392b';g.beginPath();g.moveTo(x-58,y-88);g.lineTo(x,y-140);g.lineTo(x+58,y-88);g.fill();
+  let x=THEO_HOUSE-cam;if(x>-120&&x<VW+120){const y=sy(0);g.fillStyle='#f4d58d';g.fillRect(x-45,y-90,90,90);g.fillStyle='#c0392b';g.beginPath();g.moveTo(x-58,y-88);g.lineTo(x,y-140);g.lineTo(x+58,y-88);g.fill();
     g.fillStyle='#8e5a2b';g.fillRect(x-14,y-46,28,46);g.fillStyle='#9ad4ff';g.fillRect(x+18,y-74,18,18);g.fillStyle='#2b1b0e';g.font='800 14px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('Theo 🧢',x,y-100)}
   // Werkstätten vom Erfinder
   SHOPS.forEach(sx=>{const x=sx-cam;if(x<-150||x>VW+150)return;const y=sy(th(sx));
@@ -665,18 +670,103 @@ function drawHouses(){
     g.fillStyle='#9ad4ff';g.fillRect(x-60,y-80,26,24);g.fillRect(x+34,y-80,26,24);
     g.font='22px sans-serif';g.fillText('⚙️',x-47,y-61)});
 }
+// ---------- Drinnen: Werkstatt und Theos Haus ----------
+const THEO_HOUSE=60;
+const placeX=i=>i<0?THEO_HOUSE:SHOPS[i];
+function openPlace(i){i<0?openTheoHouse():openShop(i)}
+let IN=null;
 function openShop(i){
-  mode='werkstatt';drag=null;ui();room.style.background='radial-gradient(circle at 50% 35%,#ffcf6b,#a0632a 75%)';room.classList.add('on');
-  const key=S.level+'-'+i;
-  if(S.shops.includes(key)){box.innerHTML='<div class="villain">🧑‍🔬</div><h2>Der Erfinder</h2><p>„Hallo Super Jonah! Ich bastle gerade an neuen Erfindungen. Komm im nächsten Level wieder! 🔧"</p><button class="big" id="back">Tschüss! 👋</button>';$('back').onclick=closeShop;return}
-  // Er hat jedes Mal andere Erfindungen da
-  const all=Object.keys(GADGETS).sort(()=>Math.random()-.5).slice(0,3);
-  box.innerHTML='<div class="villain">🧑‍🔬</div><h2>Der Erfinder</h2><p>„Hallo Super Jonah! Schau mal, was ich Neues erfunden habe! Such dir eins aus!"</p><div class="erf">'+all.map(k=>'<button data-g="'+k+'"><b>'+GADGETS[k].e+'</b>'+GADGETS[k].n+'<br><small>'+GADGETS[k].d+'</small></button>').join('')+'</div>'+(S.items.length>=4?'<p>🎒 Deine Tasche ist voll! (Höchstens 4 Erfindungen)</p>':'')+'<button class="big" id="back">Nichts nehmen</button>';
-  box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(S.items.length>=4)return;giveItem(b.dataset.g);S.shops.push(key);save();
-    box.innerHTML='<div class="villain">🧑‍🔬'+GADGETS[b.dataset.g].e+'</div><h2>Viel Glück!</h2><p>„Damit schaffst du den Erzfeind! Tipp unten auf '+GADGETS[b.dataset.g].e+', um sie einzusetzen."</p><button class="big" id="back">Danke! 👋</button>';$('back').onclick=closeShop});
-  $('back').onclick=closeShop;
+  const key=S.level+'-'+i,used=S.shops.includes(key);
+  // Auf dem Regal stehen jedes Mal andere Erfindungen
+  IN={typ:'werkstatt',i,key,used,items:Object.keys(GADGETS).sort(()=>Math.random()-.5).slice(0,3),t:0,hits:[],msg:null,msgT:0};
+  mode='innen';drag=null;S.x=SHOPS[i];ui();hint.style.opacity=0;
 }
-function closeShop(){room.classList.remove('on');mode='laufen';ui();say('Weiter geht\'s! 🦸')}
+function openTheoHouse(){
+  IN={typ:'theo',t:0,hits:[],msg:null,msgT:0,home:TH.st==='home'};
+  mode='innen';drag=null;S.x=THEO_HOUSE;ui();hint.style.opacity=0;
+}
+function inSay(who,text){IN.msg={who,text};IN.msgT=3.5}
+$('exitBtn').onclick=()=>{if(mode!=='innen')return;IN=null;mode='laufen';S.y=floorAt(S.x);ui();say('Weiter geht\'s! 🦸')};
+function insideTap(px,py){
+  for(const h of IN.hits){if(Math.hypot(px-h.x,py-h.y)<h.r){h.act();return}}
+}
+function bubble(x,y,text,right){
+  g.font='800 17px "Baloo 2",sans-serif';const w=Math.min(VW*.6,g.measureText(text).width+28),bx=clamp(right?x-w+30:x-30,8,VW-w-8),by=y-54;
+  g.fillStyle='#fff';g.strokeStyle='#2b1b0e';g.lineWidth=2.5;g.beginPath();g.roundRect(bx,by,w,40,14);g.fill();g.stroke();
+  g.beginPath();g.moveTo(x-8,by+39);g.lineTo(x,y-4);g.lineTo(x+10,by+39);g.fill();
+  g.fillStyle='#2b1b0e';g.textAlign='center';g.fillText(text,bx+w/2,by+27,w-16);
+}
+function inventor(x,y){ // der Erfinder sitzt hinter dem Tisch und bastelt
+  const a=Math.sin(t*9)*6;
+  g.save();g.translate(x,y);
+  g.fillStyle='#f4f4f4';rr(-26,-70,52,74,14);                 // weißer Kittel
+  g.fillStyle='#8fd0ff';g.fillRect(-4,-66,8,30);
+  g.strokeStyle='#f4f4f4';g.lineWidth=11;g.lineCap='round';g.beginPath();g.moveTo(-18,-56);g.lineTo(-30+a,-6);g.moveTo(18,-56);g.lineTo(28-a,-4);g.stroke();
+  g.fillStyle='#ffd2a8';g.beginPath();g.arc(-30+a,-4,6,0,7);g.arc(28-a,-2,6,0,7);g.fill();
+  g.strokeStyle='#888';g.lineWidth=4;g.beginPath();g.moveTo(28-a,-2);g.lineTo(18-a,8);g.stroke(); // Schraubenzieher
+  g.fillStyle='#ffd2a8';g.beginPath();g.arc(0,-92,22,0,7);g.fill();
+  g.fillStyle='#d9d9d9';for(let i=-3;i<=3;i++){g.beginPath();g.arc(i*8,-110+Math.abs(i)*3,9,0,7);g.fill()} // wilde graue Haare
+  g.fillStyle='#55697e';g.fillRect(-20,-104,40,8);g.fillStyle='#8fd0ff';g.beginPath();g.arc(-9,-100,7,0,7);g.arc(9,-100,7,0,7);g.fill(); // Schutzbrille
+  g.fillStyle='#2b1b0e';g.beginPath();g.arc(-8,-88,2.6,0,7);g.arc(8,-88,2.6,0,7);g.fill();
+  g.strokeStyle='#2b1b0e';g.lineWidth=2.5;g.beginPath();g.arc(0,-80,6,0.2,Math.PI-.2);g.stroke();
+  g.fillStyle='#d9d9d9';g.beginPath();g.ellipse(0,-74,10,4,0,0,7);g.fill(); // Schnurrbart
+  g.restore();
+}
+function insideStep(dt){
+  IN.t+=dt;IN.msgT-=dt;
+  if(IN.typ==='werkstatt'){
+    if(IN.t>.4&&!IN.s1){IN.s1=1;inSay('hero','Hallo Erfinder! 👋')}
+    if(IN.t>2.4&&!IN.s2){IN.s2=1;inSay('erf',IN.used?'Hallo Super Jonah! Ich baue gerade Neues. Komm im nächsten Level wieder!':'Hallo Super Jonah! Nimm dir eine Erfindung vom Regal!')}
+    if(Math.random()<dt*12)parts.push({x:VW*.34+rnd(-20,20),h:96,vx:rnd(-80,80),vy:rnd(80,220),t:rnd(.2,.5),c:Math.random()<.5?'#ffd23f':'#fff3a0'});
+  }else{
+    if(IN.t>.4&&!IN.s1){IN.s1=1;inSay(IN.home?'theo':'hero',IN.home?'Hallo Super Jonah! Soll ich mitkommen? Tipp mich an!':TH.st==='dabei'?'Theo ist ja schon bei mir! 😄':'Theo ist gerade nicht zu Hause.')}
+  }
+}
+function drawInside(){
+  const base=VH*.8;IN.hits=[];
+  if(IN.typ==='werkstatt'){
+    g.fillStyle='#8a6a4a';g.fillRect(0,0,VW,base);g.fillStyle='#7a5c3e';for(let x=0;x<VW;x+=46)g.fillRect(x,0,3,base);
+    g.fillStyle='#5a4030';g.fillRect(0,base,VW,VH-base);
+    g.fillStyle='#9ad4ff';g.fillRect(VW*.04,base*.18,VW*.14,base*.22);g.strokeStyle='#5a4030';g.lineWidth=6;g.strokeRect(VW*.04,base*.18,VW*.14,base*.22);
+    g.font='34px sans-serif';g.textAlign='center';g.fillText('🔧',VW*.27,base*.22);g.fillText('🔨',VW*.33,base*.3);g.fillText('⚙️',VW*.4,base*.2);
+    // Regal mit den Erfindungen
+    const sx=VW*.56,sw=VW*.4,sy2=base-300;
+    g.fillStyle='#6b4a2b';g.fillRect(sx,sy2,sw,14);g.fillRect(sx,sy2+110,sw,14);g.fillRect(sx,sy2-100,10,224);g.fillRect(sx+sw-10,sy2-100,10,224);g.fillRect(sx,sy2-100,sw,10);
+    IN.items.forEach((k,j)=>{const x=sx+sw*(j+.5)/3,y=sy2-26;
+      if(!k){g.fillStyle='#0002';g.beginPath();g.ellipse(x,sy2-2,22,5,0,0,7);g.fill();return}
+      g.globalAlpha=IN.used||IN.taken?.45:1;g.font='46px sans-serif';g.fillText(GADGETS[k].e,x,y+12+Math.sin(t*3+j)*2);
+      g.font='800 13px "Baloo 2",sans-serif';g.fillStyle='#fff';g.fillText(GADGETS[k].n,x,sy2+32,sw/3-8);g.globalAlpha=1;
+      IN.hits.push({x,y,r:44,act:()=>takeGadget(j)})});
+    g.font='800 13px "Baloo 2",sans-serif';g.fillStyle='#ffe9a8';g.fillText('Tipp eine Erfindung an!',sx+sw/2,sy2+70);
+    // Tisch mit dem Erfinder
+    const tx=VW*.34,ty=base-90;
+    inventor(tx,ty+6);
+    g.fillStyle='#a0703f';g.fillRect(tx-VW*.17,ty,VW*.34,16);g.fillStyle='#7a5530';g.fillRect(tx-VW*.15,ty+16,12,74);g.fillRect(tx+VW*.15-12,ty+16,12,74);
+    g.font='28px sans-serif';g.fillText('💡',tx-22,ty-4);g.fillText('⚙️',tx+24,ty-4);g.fillText('🔩',tx+52,ty-2);
+    drawFx(0,base);
+    hero(VW*.09,base,1,1,{cape:S.cape});
+    if(TH.st==='dabei')theo(VW*.04+20,base,1,1,{});
+    if(IN.msg&&IN.msgT>0){if(IN.msg.who==='hero')bubble(VW*.09,base-110,IN.msg.text);else bubble(tx,ty-120,IN.msg.text)}
+  }else{
+    g.fillStyle='#bfe3ff';g.fillRect(0,0,VW,base);g.fillStyle='#a9d6fb';for(let x=0;x<VW;x+=60)for(let y=20;y<base;y+=60){g.beginPath();g.arc(x+30,y,6,0,7);g.fill()}
+    g.fillStyle='#c48a4a';g.fillRect(0,base,VW,VH-base);g.fillStyle='#b07a3e';for(let x=0;x<VW;x+=70)g.fillRect(x,base,3,VH-base);
+    // Bett, Poster, Schreibtisch, Propellermützen
+    const bx=VW*.62;g.fillStyle='#8e5a2b';g.fillRect(bx,base-60,VW*.32,60);g.fillStyle='#3fae4a';rr(bx+8,base-80,VW*.32-16,34,10);g.fillStyle='#fff';rr(bx+VW*.32-70,base-92,56,26,10);
+    g.fillStyle='#fff';g.fillRect(VW*.42,base*.2,VW*.12,base*.22);g.font='48px sans-serif';g.textAlign='center';g.fillText('🦸',VW*.48,base*.36);
+    g.font='800 14px "Baloo 2",sans-serif';g.fillStyle='#2b1b0e';g.fillText('Super Jonah ist mein Freund!',VW*.48,base*.47);
+    g.fillStyle='#a0703f';g.fillRect(VW*.2,base-70,VW*.16,12);g.fillRect(VW*.21,base-58,8,58);g.fillRect(VW*.35-8,base-58,8,58);g.font='26px sans-serif';g.fillText('🎮',VW*.25,base-76);g.fillText('📚',VW*.31,base-76);
+    hero(VW*.09,base,1,1,{cape:S.cape});
+    if(IN.home||TH.st==='dabei'){const x=IN.home?VW*.5:VW*.16;theo(x,base,1,-1,{});if(IN.home)IN.hits.push({x,y:base-60,r:60,act:()=>{TH.st='dabei';TH.x=S.x-60;IN.home=false;inSay('theo','Juhu! Los geht\'s! 🚀');ui()}})}
+    if(IN.msg&&IN.msgT>0){if(IN.msg.who==='theo')bubble(IN.home?VW*.5:VW*.16,base-120,IN.msg.text,true);else bubble(VW*.09,base-110,IN.msg.text)}
+  }
+}
+function takeGadget(j){
+  const k=IN.items[j];if(!k)return;
+  if(IN.used||IN.taken){inSay('erf','Eine Erfindung pro Besuch! Komm im nächsten Level wieder. 😉');return}
+  if(S.items.length>=4){inSay('erf','Deine Tasche ist voll! Benutz erst eine Erfindung. 🎒');return}
+  giveItem(k,true);IN.items[j]=null;IN.taken=true;S.shops.push(IN.key);save();
+  inSay('erf','Gute Wahl! '+GADGETS[k].e+' '+GADGETS[k].n+' – viel Glück damit!');
+}
 function giveItem(k,neu){S.items.push(k);save();renderItems(neu)}
 function renderItems(neu){
   $('items').innerHTML=S.items.map((k,i)=>'<button data-i="'+i+'" class="'+(neu&&i===S.items.length-1?'neu':'')+'" aria-label="'+GADGETS[k].n+'">'+GADGETS[k].e+'</button>').join('');
@@ -808,7 +898,7 @@ function out2(msg,lost){ // zurück in die Welt (ohne Tür)
 // Dort sitzt Super Jonah im Käfig, und der Erzfeind lädt den Vernichtungs-Strahl auf.
 // Schnell den Käfig kaputt hauen, dann den Erzfeind besiegen!
 let kidT=rnd(40,70),KD=null,T=null;
-const THEO_HOME=95;
+const THEO_HOME=125;
 const TH={x:THEO_HOME,y:0,walk:false,dir:1,st:'home'}; // home | kommt | dabei | geht
 function maybeKidnap(dt){
   kidT-=dt;if(kidT>0)return;
@@ -1031,7 +1121,7 @@ window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done,level:S.level
 function start(d){
   if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;if(d&&d.level)S.level=d.level;
   resetRocks();resetGangs();resize();S.y=floorAt(S.x);renderItems();showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
-  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,openShop,useItem,giveItem,sendDrone,get drone(){return drone},riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
+  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,openShop,openTheoHouse,get IN(){return IN},useItem,giveItem,sendDrone,get drone(){return drone},riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

@@ -5,6 +5,9 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 11: Du kannst wirklich in die Werkstatt und in Theos Haus hineingehen! 🏠🔧 Der Erfinder
+  sitzt hinter seinem Tisch und bastelt (mit Funken ✨), seine Erfindungen stehen im Regal – sag
+  „Hallo Erfinder!" und tipp eine an. In Theos Zimmer tippst du Theo an, dann kommt er mit.
 - 🆕 Version 10: 💧 Wasser aus der Hand! Ein neuer Knopf „Wasser": Der Strahl spritzt weit,
   schubst Gegner weg und stoppt ihre Angriffe. Und Theo hat eine Propellermütze 🚁 – wenn du
   fliegst, fliegt er hinterher, und von weit weg kommt er angeflogen.
