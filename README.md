@@ -5,6 +5,9 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 6: Die riesige Armee! Manchmal rückt der Erzfeind draußen mit einer riesigen Armee
+  von Blitz-Gehilfen an (35 in Level 1, mehr in höheren Leveln). Er steht ganz vorne und schickt
+  zuerst seine Gehilfen in Wellen los. Sind alle besiegt, kämpft er selbst! 😈⚡
 - 🆕 Version 5: Der Erzfeind hat Blitz-Gehilfen ⚡! Sie laufen draußen herum (schnell weghauen,
   sonst gibt es einen Kampf), helfen ihm im Endkampf (manche kommen von hinten), bewachen sein
   Versteck und entführen Leute für ihn. Ein Tritt trifft alle Gegner in der Nähe.

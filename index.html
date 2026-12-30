@@ -79,7 +79,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 5;
+const GAME_VERSION = 6;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -308,7 +308,7 @@ function tick(dt){
 }
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;tick(dt);
-  if(mode==='laufen'){step(dt);if(mode==='laufen')gangStep(dt);if(mode==='laufen')maybeKidnap(dt)}
+  if(mode==='laufen'){step(dt);if(mode==='laufen')gangStep(dt);if(mode==='laufen')maybeKidnap(dt);if(mode==='laufen')maybeArmy(dt)}
   else if(mode==='auf'){openT=Math.min(1,openT+dt*2.2);if(openT>=1){mode='rein';inT=0}}
   else if(mode==='rein'){inT+=dt*1.6;walkT+=dt;if(inT>=1)enter(cur)}
   else if(mode==='kampf')fightStep(dt);
@@ -430,6 +430,9 @@ function startFight(list,opt={}){
   else say(F.boss?(S.level>=10?'Alle Erzfeinde auf einmal! 😱 Gib alles!':'Der Endkampf! Der Erzfeind hat seine Gehilfen dabei! 💥'):'Pass auf das ❗ auf und weich aus! 🥊');
 }
 function bars(){
+  if(F.army&&F.army.phase!=='boss'){ // Armee: wie viele Gehilfen sind noch übrig?
+    const rem=F.army.left+F.es.filter(e=>e.hp>0).length;
+    $('enName').textContent='Armee ⚡ '+rem+' Gehilfen';$('hpH').style.width=Math.max(0,F.me)+'%';$('hpE').style.width=(rem/F.army.total*100)+'%';return}
   const alive=F.es.filter(e=>e.hp>0),main=alive.find(e=>!e.small)||alive[0]||F.es[0],nh=alive.filter(e=>e.small&&e!==main).length;
   $('enName').textContent=main.name+(nh?' + '+nh+' ⚡':'');
   const hp=F.es.reduce((a,e)=>a+Math.max(0,e.hp),0),mx=F.es.reduce((a,e)=>a+e.max,0);
@@ -437,18 +440,19 @@ function bars(){
 }
 function hurtHero(d,from){
   if(F.hinv>0||F.end)return;F.me-=d;F.hinv=.7;shake=.18;F.h.x=clamp(F.h.x-Math.sign(from-F.h.x||1)*50,30,VW-30);bars();
-  if(F.me<=0){F.end=1;const kid=F.kidnap,hel=F.helper;setTimeout(()=>kid?goHome(false):hel?helperLost():out(false,'Autsch! Du bist rausgeflogen. Versuch es nochmal! 💪'),1000)}
+  if(F.me<=0){F.end=1;const kid=F.kidnap,hel=F.helper,arm=!!F.army;setTimeout(()=>kid?goHome(false):arm?armyLost():hel?helperLost():out(false,'Autsch! Du bist rausgeflogen. Versuch es nochmal! 💪'),1000)}
 }
 function hurtFoe(e,d,kb){
   if(F.end||e.hp<=0)return;e.hp-=d;e.hit=.15;e.x=clamp(e.x+kb,40,VW-40);
   if(e.st==='walk')e.t=Math.max(e.t,.35);
   splitter(e.x,e.y+60,'#ffd23f');
-  if(e.hp<=0){e.dead=1;e.vy=420;e.vx=Math.sign(kb||1)*260;if(e.small)say('Ein Gehilfe fliegt weg! 💫')}
+  if(e.hp<=0){e.dead=1;e.vy=420;e.vx=Math.sign(kb||1)*260;if(e.small&&!F.army)say('Ein Gehilfe fliegt weg! 💫')}
   bars();
   if(F.es.every(x=>x.hp<=0)){
+    if(F.army&&F.army.phase!=='boss')return; // die Armee schickt Nachschub
     if(F.queue.length){const n=F.queue.shift();const ne=mkFoe(n,1);ne.max=ne.hp;ne.x=VW-60;F.es=[ne];bars();say(ne.name+' kommt! 😱 Noch '+(F.queue.length+1)+' Erzfeinde!');return}
     F.end=1;const main=F.es[0];
-    setTimeout(()=>{if(!F)return;if(F.kidnap)goHome(true);else if(F.helper)helperWon();else if(F.boss)winLevel();else out(true,'Gewonnen! '+main.name+' ist besiegt! ⭐')},1000)}
+    setTimeout(()=>{if(!F)return;if(F.kidnap)goHome(true);else if(F.army)armyWon();else if(F.helper)helperWon();else if(F.boss)winLevel();else out(true,'Gewonnen! '+main.name+' ist besiegt! ⭐')},1000)}
 }
 function fightAttack(k){
   const h=F.h,alive=F.es.filter(e=>e.hp>0);if(!alive.length)return;
@@ -485,11 +489,12 @@ function foeAI(e,dt){
 function fightStep(dt){
   const h=F.h;
   F.hinv=Math.max(0,F.hinv-dt);
-  const v=inputV();move(h,dt,v,()=>0,30,VW-30,220);
+  const v=inputV();move(h,dt,v,()=>0,30,F.army&&F.army.phase!=='boss'?VW*.58:VW-30,220);
   F.shots.forEach(s=>{s.x+=s.v*dt;if(Math.abs(s.x-h.x)<22&&h.y<s.h+10&&h.y+90>s.h){s.dead=1;hurtHero(s.dmg,s.x)}});
   F.shots=F.shots.filter(s=>!s.dead&&s.x>-20&&s.x<VW+20);
   F.es.forEach(e=>{e.hit=Math.max(0,e.hit-dt);if(e.dead){e.x+=e.vx*dt;e.vy-=1200*dt;e.y+=e.vy*dt}});
   if(F.end)return;
+  if(F.army&&armyStep(dt))return;
   const alive=F.es.filter(e=>e.hp>0);
   if(!v){const n=alive.reduce((a,e)=>!a||Math.abs(e.x-h.x)<Math.abs(a.x-h.x)?e:a,null);if(n)h.dir=Math.sign(n.x-h.x)||1}
   alive.forEach(e=>foeAI(e,dt));
@@ -498,10 +503,11 @@ function fightStep(dt){
 }
 function drawFight(){
   const base=VH*.78,boss=F.boss;
+  if(F.army)drawArmy(base);else{
   g.fillStyle=boss?'#2a1440':'#24364f';g.fillRect(0,0,VW,VH);
   g.fillStyle=boss?'#3d1f5c':'#30496a';for(let i=0;i<VW;i+=80)g.fillRect(i,0,40,base);
   g.fillStyle='#ffe27a55';for(let i=60;i<VW;i+=240){g.beginPath();g.arc(i,base*.35,26,0,7);g.fill()}
-  g.fillStyle=boss?'#120a1e':'#1a2638';g.fillRect(0,base,VW,VH-base);
+  g.fillStyle=boss?'#120a1e':'#1a2638';g.fillRect(0,base,VW,VH-base);}
   const h=F.h;
   F.shots.forEach(s=>{g.fillStyle='#ffef3a';g.shadowColor='#ff8800';g.shadowBlur=14;g.beginPath();g.ellipse(s.x,base-s.h,16,7,0,0,7);g.fill();g.shadowBlur=0});
   g.fillStyle='#0004';g.beginPath();F.es.forEach(e=>{if(!e.dead)g.ellipse(e.x,base,e.small?22:30,7,0,0,7)});g.ellipse(h.x,base,24,6,0,0,7);g.fill();
@@ -512,6 +518,56 @@ function drawFight(){
   F.es.forEach(e=>{if(e.hit>0){g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#ffd23f';g.fillText(pose==='kick'?'WUMMS!':pose==='laser'?'ZAPP!':'POW!',e.x,base-e.y-(e.big?190:e.small?120:150))}});
   if(F.end){g.font='800 48px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(F.me>0?'GEWONNEN! 🎉':'K.O. 😵',VW/2,VH*.4)}
 }
+
+// ---------- Die riesige Armee des Erzfeinds ----------
+// Manchmal rückt der Erzfeind draußen mit einer riesigen Armee an. Er steht ganz vorne und
+// schickt zuerst seine Gehilfen in Wellen los. Sind alle besiegt, kämpft er selbst.
+let armyT=rnd(100,160);
+function maybeArmy(dt){
+  armyT-=dt;if(armyT>0)return;
+  if(S.x<1500||S.x>9000||doors.some(d=>Math.abs(d.x-S.x)<200)){armyT=3;return}
+  armyT=rnd(200,300);kidT=Math.max(kidT,40);startArmy();
+}
+function startArmy(){
+  const n=30+S.level*5;
+  F={army:{left:n,total:n,phase:'intro',t:2.6,spawn:0,march:1},kidnap:false,helper:false,queue:[],es:[],h:{x:VW*.22,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss:false,extra:0};
+  const b=mkFoe({k:'boss',n:Math.min(8,S.level-1)},1);b.max=b.hp;b.st='stand';b.dir=-1;b.x=VW*.66;F.bossE=b;
+  drag=null;flying=false;target=null;mode='kampf';$('meName').textContent='Super Jonah';hud.classList.add('on');bars();ui();
+  say('😱 Der Erzfeind kommt mit seiner RIESIGEN Armee!');
+}
+function armyStep(dt){
+  const A=F.army;A.march=Math.max(0,A.march-dt/2);
+  if(A.phase==='intro'){A.t-=dt;if(A.t<=0){A.phase='armee';say('😈 „Gehilfen, ANGRIFF!" ⚡')}return true}
+  F.es=F.es.filter(e=>!(e.dead&&e.y<-300));
+  if(A.phase==='armee'){
+    const alive=F.es.filter(e=>e.hp>0).length,maxOn=Math.min(6,3+Math.floor(S.level/3));
+    A.spawn-=dt;
+    if(A.left>0&&alive<maxOn&&A.spawn<=0){
+      const e=mkFoe('gehilfe',1),back=Math.random()<.2;   // manche schleichen sich von hinten an
+      e.x=back?30:VW*.62;e.dir=back?1:-1;e.hp=Math.round(14*(1+(S.level-1)*.15));e.max=e.hp;e.t=rnd(.6,1.2);
+      F.es.push(e);A.left--;A.spawn=.6;bars();
+    }
+    if(A.left<=0&&alive===0){A.phase='boss';const b=F.bossE;b.st='walk';b.t=1;F.es=[b];F.boss=true;bars();say('😈 „Na gut! Dann kämpfe ich eben selbst!" 💥')}
+  }
+  return false;
+}
+function drawArmy(base){
+  const z=zone(S.x),A=F.army,sky=g.createLinearGradient(0,0,0,base);
+  if(z==='schloss'){sky.addColorStop(0,'#3d5a99');sky.addColorStop(1,'#b8c6e8')}else{sky.addColorStop(0,'#ff9a5c');sky.addColorStop(1,'#ffd9a0')}
+  g.fillStyle=sky;g.fillRect(0,0,VW,VH);
+  g.fillStyle=z==='berge'?'#8a7d9e':'#9b8fb0';for(let i=0;i<8;i++){const mx=i*220-40;g.beginPath();g.moveTo(mx-150,base);g.lineTo(mx,base-160-(i%3)*40);g.lineTo(mx+150,base);g.fill()}
+  g.fillStyle=z==='schloss'?'#6d6a75':z==='berge'?'#8b7d6b':'#4caf50';g.fillRect(0,base,VW,VH-base);
+  // die Armee: Reihe hinter Reihe voller Gehilfen
+  const off=A.march*VW*.6,show=Math.min(70,A.left),cols=Math.max(8,Math.ceil(show/5));
+  for(let r=4;r>=0;r--){const sc=.62-r*.05,yy=base-r*38,step=Math.min(30,(VW*.42)/cols)-r;      // hinten kleiner und höher
+    for(let i=0;i<cols;i++){const k=r*cols+i;if(k>=show)continue;const x=VW*.6+i*step+(r%2)*12+r*10+off;if(x>VW+30)continue;
+      foe({kind:'gehilfe',dir:-1,st:A.phase==='intro'?'walk':'stand',hit:0},x,yy,sc)}}
+  if(A.phase!=='boss'){const b=F.bossE;foe(b,b.x+off,base,1.35)}
+  g.fillStyle='#fff';g.font='800 22px "Baloo 2",sans-serif';g.textAlign='center';
+  if(A.phase==='intro')g.fillText('Die Armee des Erzfeinds! 😱',VW/2,VH*.34);
+}
+function armyWon(){out2('🏆 Du hast die ganze Armee UND den Erzfeind besiegt! Super Jonah ist unschlagbar! 💪')}
+function armyLost(){S.x=Math.max(60,S.x-250);S.y=floorAt(S.x);out2('Autsch! Die Armee war zu stark. Beim nächsten Mal schaffst du sie! 💪',true)}
 
 // ---------- Blitz-Gehilfen unterwegs ----------
 // Sie laufen draußen herum. Haut man sie schnell weg, fliegen sie davon.
@@ -755,7 +811,7 @@ window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done,level:S.level
 function start(d){
   if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;if(d&&d.level)S.level=d.level;
   resetRocks();resetGangs();resize();S.y=floorAt(S.x);showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
-  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
+  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
