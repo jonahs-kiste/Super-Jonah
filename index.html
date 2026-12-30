@@ -95,7 +95,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 8;
+const GAME_VERSION = 9;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -149,7 +149,7 @@ addEventListener('resize',resize);
 const BY=()=>VH*.78+camY;               // Bildschirmhöhe des Bodens (Höhe 0)
 const say=s=>{hint.textContent=s;hint.style.opacity=1};
 function showStars(){$('stars').textContent='Level '+S.level+' · ⭐ '+S.done.filter(i=>i<NDOORS).length+' / '+NDOORS}
-function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const act=mode==='laufen'||mode==='kampf'||mode==='falle';moves.classList.toggle('off',!act);$('items').style.display=act?'flex':'none';$('theoBtn').classList.toggle('off',mode!=='laufen');if(typeof TH!=='undefined')$('theoBtn').innerHTML=TH.st==='dabei'||TH.st==='kommt'?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
+function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));const act=mode==='laufen'||mode==='kampf'||mode==='falle';moves.classList.toggle('off',!act);$('items').style.display=act?'flex':'none';$('theoBtn').classList.toggle('off',!(mode==='laufen'||mode==='kampf'));if(typeof TH!=='undefined')$('theoBtn').innerHTML=(mode==='kampf'&&F?F.theo&&!F.theo.leaving:TH.st==='dabei'||TH.st==='kommt')?'🧢 Theo<br>nach Hause':'🧢 Theo<br>rufen'}
 
 // ---------- Figuren zeichnen ----------
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -472,7 +472,7 @@ function startFight(list,opt={}){
   $('meName').textContent='Super Jonah';
   const boss=list[0]==='boss'||list[0].k==='boss';
   drone=null;
-  F={theo:theoDa()?{x:VW*.2,dir:1,t:1.5,p:0,walk:false}:null,frozen:0,shield:0,sos:0,kidnap:!!opt.kidnap,helper:!!opt.helper,queue:list.slice(1),es:[],h:{x:VW*.35,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss,extra:opt.extra||0};
+  F={theo:fightTheo(VW*.2),frozen:0,shield:0,sos:0,kidnap:!!opt.kidnap,helper:!!opt.helper,queue:list.slice(1),es:[],h:{x:VW*.35,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss,extra:opt.extra||0};
   F.es.push(mkFoe(list[0],1));
   helpers(F.extra).forEach((k,i)=>F.es.push(mkFoe(k,i)));
   if(F.kidnap)F.es[0].hp=Math.round(F.es[0].hp*.6);
@@ -598,6 +598,8 @@ function theoFollow(dt){
 // Im Kampf: Theo läuft zum nächsten Gegner und haut zu (nicht so stark wie Super Jonah)
 function theoFight(dt){
   const T2=F.theo,alive=F.es.filter(e=>e.hp>0);T2.p=Math.max(0,T2.p-dt);T2.t-=dt;
+  if(T2.leaving){T2.x-=320*dt;T2.dir=-1;T2.walk=true;if(T2.x<-60){F.theo=null;TH.st='home';TH.x=THEO_HOME;ui()}return}
+  if(T2.arriving){T2.x+=320*dt;T2.dir=1;T2.walk=true;if(T2.x>=40)T2.arriving=false;return}
   if(!alive.length){T2.walk=false;return}
   const n=alive.reduce((a,e)=>Math.abs(e.x-T2.x)<Math.abs(a.x-T2.x)?e:a),dx=n.x-T2.x;
   T2.dir=Math.sign(dx)||T2.dir;
@@ -606,7 +608,17 @@ function theoFight(dt){
   if(T2.t<=0&&Math.abs(dx)<70&&n.y<40){T2.t=rnd(.9,1.4);T2.p=.2;hurtFoe(n,3,T2.dir*20)}
 }
 
+// Theo im Kampf: ist er dabei, steht er schon da. Ist er gerade unterwegs, kommt er nach!
+function fightTheo(x){
+  if(theoDa())return {x,dir:1,t:1.5,p:0,walk:false};
+  if(TH.st==='kommt'){TH.st='dabei';setTimeout(()=>{if(F&&F.theo)say('🧢 Theo kommt nach! „Ich helfe dir!"')},1200);return {x:-50,dir:1,t:1.5,p:0,walk:true,arriving:true}}
+  return null;
+}
 $('theoBtn').onclick=()=>{
+  if(mode==='kampf'&&F&&!F.end){
+    if(F.theo&&!F.theo.leaving){F.theo.leaving=true;TH.st='geht';say('🧢 Theo: „Tschüss! Ruf mich, wenn du mich brauchst!"')}
+    else{F.theo={x:-50,dir:1,t:1.5,p:0,walk:true,arriving:true};TH.st='dabei';say('🧢 Theo kommt dir zu Hilfe! 🏃')}
+    ui();return}
   if(mode!=='laufen')return;
   if(TH.st==='home'||TH.st==='geht'){TH.st='kommt';say('🧢 Theo kommt angerannt! 🏃')}
   else{TH.st='geht';say('🧢 Theo: „Tschüss! Ruf mich, wenn du mich brauchst!"')}
@@ -690,7 +702,7 @@ function maybeArmy(dt){
 function startArmy(){
   const n=30+S.level*5;
   drone=null;
-  F={theo:theoDa()?{x:VW*.12,dir:1,t:1.5,p:0,walk:false}:null,frozen:0,shield:0,sos:0,army:{left:n,total:n,phase:'intro',t:2.6,spawn:0,march:1},kidnap:false,helper:false,queue:[],es:[],h:{x:VW*.22,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss:false,extra:0};
+  F={theo:fightTheo(VW*.12),frozen:0,shield:0,sos:0,army:{left:n,total:n,phase:'intro',t:2.6,spawn:0,march:1},kidnap:false,helper:false,queue:[],es:[],h:{x:VW*.22,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss:false,extra:0};
   const b=mkFoe({k:'boss',n:Math.min(8,S.level-1)},1);b.max=b.hp;b.st='stand';b.dir=-1;b.x=VW*.66;F.bossE=b;
   drag=null;flying=false;target=null;mode='kampf';$('meName').textContent='Super Jonah';hud.classList.add('on');bars();ui();
   say('😱 Der Erzfeind kommt mit seiner RIESIGEN Armee!');

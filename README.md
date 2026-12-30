@@ -5,6 +5,8 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 9: Theo kannst du jetzt auch im Kampf rufen – dann rennt er rein und hilft dir.
+  Und hast du ihn draußen gerufen und der Kampf fängt an, bevor er da ist, kommt er nach! 🧢🏃
 - 🆕 Version 8: Theo wartet an seinem Haus am Anfang vom Level. Mit dem Theo-Knopf rufst du ihn
   zu dir oder schickst ihn nach Hause. 🧢
 - 🧑‍🔬 Der Erfinder (Name kommt noch) hat in jeder Landschaft eine Werkstatt 🔧. Dort holst du dir
