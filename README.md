@@ -5,6 +5,9 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 17: Der Erzfeind hat ein riesiges Schloss auf dem Mond! 🌙🏰 Am Himmel siehst du es.
+  Die Tür am Levelende ist jetzt eine Raketen-Tür 🚀: Du fliegst zum Mond und kämpfst vor dem
+  Mond-Schloss – mit schwacher Schwerkraft springst du viel höher. Sein Versteck ist auch dort.
 - 🆕 Version 16: Der Portal-Raum ist offen! 🌀 Durchs Portal reist du zur Helden-Basis, wo
   ⚡ Blitz-Lina, ❄️ Frosti und 🪨 Felsbrocken-Ben wohnen. Kommt die riesige Armee, rufst du sie mit
   „🌀 Helden rufen" – sie kommen durchs Portal und kämpfen mit!

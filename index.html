@@ -98,7 +98,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 16;
+const GAME_VERSION = 17;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
@@ -273,7 +273,7 @@ function drawDoor(d,i){
   g.fillStyle='#0002';g.fillRect(x-w/2+ww*.18,gy-h*.62,ww*.64,5);g.fillRect(x-w/2+ww*.18,gy-h*.3,ww*.64,5);
   g.fillStyle='#ffd23f';g.beginPath();g.arc(x-w/2+ww-14,gy-h*.45,7,0,7);g.fill();
   g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';
-  const lab=S.done.includes(i)?'⭐':d.big?'😈':d.kind==='kampf'?'👊':d.kind==='raetsel'?'❓':'🆘';
+  const lab=S.done.includes(i)?'⭐':d.big?'🚀🌙':d.kind==='kampf'?'👊':d.kind==='raetsel'?'❓':'🆘';
   g.fillText(lab,x,gy-h-26);
 }
 function drawWorld(){
@@ -282,6 +282,7 @@ function drawWorld(){
   if(z==='schloss'){sky.addColorStop(0,'#3d5a99');sky.addColorStop(1,'#b8c6e8')}else{sky.addColorStop(0,'#4fb8ff');sky.addColorStop(1,'#cdeeff')}
   g.fillStyle=sky;g.fillRect(0,0,VW,VH);
   g.fillStyle='#ffe066';g.beginPath();g.arc(VW-80,70,36,0,7);g.fill();
+  skyMoon(VW*.22,78,30);
   for(let i=0;i<9;i++)cloud(((i*430-cam*.2)%(VW+400)+VW+400)%(VW+400)-200,46+(i%3)*38,.8+(i%2)*.3);
   for(let i=0;i<30;i++){const mx=i*300-cam*.3;if(mx<-200||mx>VW+200)continue;const p=by-200-(i%3)*40+camY*.6;g.fillStyle=i%2?'#8aa0c8':'#7a90bb';g.beginPath();g.moveTo(mx-180,by);g.lineTo(mx,p);g.lineTo(mx+180,by);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(mx-30,p+30);g.lineTo(mx,p);g.lineTo(mx+30,p+30);g.fill()}
   for(let i=0;i<30;i++){const hx=i*340-cam*.55;if(hx<-300||hx>VW+300)continue;g.fillStyle=i%2?'#7fd36b':'#69c257';g.beginPath();g.ellipse(hx,by,250,110+(i%3)*30,0,Math.PI,0);g.fill()}
@@ -350,7 +351,7 @@ function move(b,dt,v,fl,minX,maxX,flyMax){
   if(v){b.dir=Math.sign(v);const nx=clamp(b.x+v*300*dt,minX,maxX),f=fl(nx);
     if(f<=b.y+18){b.x=nx;walkT+=dt;if(ground&&b.vy<=0&&b.y-f<16)b.y=f;}else stop=f}
   if(flying&&S.cape&&drag){b.vy=Math.min(b.vy+900*dt,240);if(b.y>flyMax)b.vy=Math.min(b.vy,0)}
-  else b.vy-=(flying&&S.cape?600:1500)*dt;
+  else b.vy-=(flying&&S.cape?600:1500)*(mode==='kampf'&&F&&F.mond?.42:1)*dt;
   b.y+=b.vy*dt;const f=fl(b.x);
   if(b.y<=f){b.y=f;b.vy=0;if(!drag)flying=false}
   return stop;
@@ -378,12 +379,13 @@ function loop(now){
   else if(mode==='rein'){inT+=dt*1.6;walkT+=dt;if(inT>=1)enter(cur)}
   else if(mode==='kampf')fightStep(dt);
   else if(mode==='innen'&&IN)insideStep(dt);
+  else if(mode==='rakete')rocketStep(dt);
   else if(mode==='entf')kidStep(dt);
   else if(mode==='falle')trapStep(dt);
   cam+=((S.x-VW*.4)-cam)*Math.min(1,dt*6);cam=clamp(cam,0,Math.max(0,WORLD-VW));
   if(mode!=='entf')camY+=(Math.max(0,S.y-VH*.42)-camY)*Math.min(1,dt*4);
   g.save();if(shake>0)g.translate(Math.sin(t*90)*6,0);
-  if(mode==='kampf'&&F)drawFight();else if(mode==='falle'&&T)drawTrap();else if(mode==='innen'&&IN)drawInside();else drawWorld();
+  if(mode==='kampf'&&F)drawFight();else if(mode==='falle'&&T)drawTrap();else if(mode==='innen'&&IN)drawInside();else if(mode==='rakete')drawRocket();else drawWorld();
   g.restore();
   requestAnimationFrame(loop);
 }
@@ -456,7 +458,7 @@ function tap(e){
 function capeOff(){S.cape=false;flying=false;save();ui();say('Umhang aus! Tipp oben auf das Bild, dann ist er wieder da. 🔴')}
 capeBtn.onclick=()=>{S.cape=true;save();ui();say('Umhang an! Jetzt kannst du fliegen! 🦸')};
 function openDoor(i){mode='auf';cur=i;openT=0;hint.style.opacity=0;drag=null;ui()}
-function enter(i){const d=doors[i];if(d.kind==='kampf')startFight([d.foe]);else if(d.kind==='boss')startFight(bossList(),{extra:nHelfer()});else riddleRoom(d.kind==='entfuehrt',victimFor(i))}
+function enter(i){const d=doors[i];if(d.kind==='kampf')startFight([d.foe]);else if(d.kind==='boss')startRocket();else riddleRoom(d.kind==='entfuehrt',victimFor(i))}
 const victimFor=i=>OPFER[(doors.slice(0,i).filter(d=>d.kind==='entfuehrt').length+S.level-1)%OPFER.length];
 
 // Zurück vor die Tür
@@ -499,7 +501,7 @@ function startFight(list,opt={}){
   $('meName').textContent='Super Jonah';
   const boss=list[0]==='boss'||list[0].k==='boss';
   drone=null;
-  F={theo:fightTheo(VW*.2),frozen:0,shield:0,sos:0,kidnap:!!opt.kidnap,helper:!!opt.helper,queue:list.slice(1),es:[],h:{x:VW*.35,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss,extra:opt.extra||0};
+  F={mond:!!opt.mond,theo:fightTheo(VW*.2),frozen:0,shield:0,sos:0,kidnap:!!opt.kidnap,helper:!!opt.helper,queue:list.slice(1),es:[],h:{x:VW*.35,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss,extra:opt.extra||0};
   F.es.push(mkFoe(list[0],1));
   helpers(F.extra).forEach((k,i)=>F.es.push(mkFoe(k,i)));
   if(F.kidnap)F.es[0].hp=Math.round(F.es[0].hp*.6);
@@ -589,7 +591,7 @@ function fightStep(dt){
 }
 function drawFight(){
   const base=VH*.78,boss=F.boss;
-  if(F.army)drawArmy(base);else{
+  if(F.army)drawArmy(base);else if(F.mond)drawMoonScene(base,true);else{
   g.fillStyle=boss?'#2a1440':'#24364f';g.fillRect(0,0,VW,VH);
   g.fillStyle=boss?'#3d1f5c':'#30496a';for(let i=0;i<VW;i+=80)g.fillRect(i,0,40,base);
   g.fillStyle='#ffe27a55';for(let i=60;i<VW;i+=240){g.beginPath();g.arc(i,base*.35,26,0,7);g.fill()}
@@ -952,7 +954,7 @@ function hqScreens(){ // was die Überwachungs-Bildschirme gerade zeigen
   const g2=gangs.filter(x=>x.alive);
   list.push({title:'Gehilfen-Kamera',z:g2.length?zone(g2[0].x):'wiese',icon:g2.length?'🦹⚡🦹':'🌼',alarm:g2.length>0,text:g2.length?g2.length+' Gehilfen-Gruppen unterwegs!':'Keine Gehilfen zu sehen ✅',go:g2.length?g2.reduce((a,b)=>Math.abs(b.x-S.x)<Math.abs(a.x-S.x)?b:a).x:null});
   const arm=armyT<45;
-  list.push({title:'Erzfeind-Versteck',z:'nacht',icon:arm?'😈🦹🦹🦹':'😈💤',alarm:arm,text:arm?'Die Armee ist im Anmarsch!':'Alles ruhig … noch.',go:null});
+  list.push({title:'Mond-Schloss 🌙',z:'nacht',icon:arm?'🏰🦹🦹🦹':'🌙🏰💤',alarm:arm,text:arm?'Die Armee ist im Anmarsch!':'Alles ruhig … noch.',go:null});
   list.push({title:'Theos Haus',z:'wiese',icon:TH.st==='dabei'?'🏠':'🏠🧢',alarm:false,text:TH.st==='dabei'?'Theo ist bei dir':'Theo ist zu Hause',go:null});
   return list;
 }
@@ -1188,6 +1190,76 @@ function out2(msg,lost){ // zurück in die Welt (ohne Tür)
   ui();say(msg);
 }
 
+// ---------- Das riesige Mond-Schloss des Erzfeinds ----------
+function skyMoon(x,y,r){ // der Mond am Himmel – mit dem Schloss drauf
+  g.fillStyle='#f2f2e6';g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  g.fillStyle='#d8d8c8';g.beginPath();g.arc(x-r*.35,y+r*.2,r*.18,0,7);g.arc(x+r*.3,y-r*.25,r*.12,0,7);g.fill();
+  g.fillStyle='#5b3fb0';g.fillRect(x-r*.45,y-r*1.05,r*.9,r*.4);g.fillRect(x-r*.55,y-r*1.35,r*.22,r*.7);g.fillRect(x+r*.33,y-r*1.35,r*.22,r*.7);g.fillRect(x-r*.12,y-r*1.6,r*.24,r*.9);
+}
+function moonCastle(cx,base,w){ // das riesige Schloss
+  const h=w*.75;g.fillStyle='#4a2f8a';g.fillRect(cx-w/2,base-h*.55,w,h*.55);
+  for(let x=cx-w/2;x<cx+w/2;x+=w/12)g.fillRect(x,base-h*.55-16,w/24,16);
+  [[-.5,.85],[-.25,.7],[0,1],[.25,.7],[.5,.85]].forEach(([dx,th2])=>{const tx=cx+dx*w,tw=w*.11;g.fillStyle='#3a2270';g.fillRect(tx-tw/2,base-h*th2,tw,h*th2);
+    g.fillStyle='#e3262d';g.beginPath();g.moveTo(tx-tw/2-6,base-h*th2);g.lineTo(tx,base-h*th2-tw*1.2);g.lineTo(tx+tw/2+6,base-h*th2);g.fill();
+    g.strokeStyle='#ccc';g.lineWidth=2;g.beginPath();g.moveTo(tx,base-h*th2-tw*1.2);g.lineTo(tx,base-h*th2-tw*1.2-22);g.stroke();
+    g.fillStyle='#ffd23f';g.beginPath();g.moveTo(tx,base-h*th2-tw*1.2-22);g.lineTo(tx+18,base-h*th2-tw*1.2-16);g.lineTo(tx,base-h*th2-tw*1.2-10);g.fill();
+    g.fillStyle='#ffe27a';rr(tx-5,base-h*th2*.7,10,16,[5,5,0,0])});
+  g.fillStyle='#ffe27a';for(let x=cx-w*.4;x<cx+w*.4;x+=w*.12)rr(x,base-h*.4,12,18,[6,6,0,0]);
+  g.fillStyle='#1c1028';g.beginPath();g.roundRect(cx-w*.07,base-h*.3,w*.14,h*.3,[w*.07,w*.07,0,0]);g.fill();
+  g.fillStyle='#ffd23f';g.font='800 '+Math.round(w*.06)+'px sans-serif';g.textAlign='center';g.fillText('⚡',cx,base-h*.62);
+}
+function spaceSky(H2){
+  g.fillStyle='#05030f';g.fillRect(0,0,VW,H2);
+  g.fillStyle='#fff';for(let i=0;i<70;i++){g.globalAlpha=.4+.5*Math.abs(Math.sin(t+i));g.fillRect((i*97)%VW,(i*53)%H2,2,2)}g.globalAlpha=1;
+}
+function drawMoonScene(base,castle){
+  spaceSky(base);
+  // die Erde in der Ferne
+  const ex=VW*.85,ey=base*.22,er=Math.min(46,VW*.06);g.fillStyle='#2e7fd8';g.beginPath();g.arc(ex,ey,er,0,7);g.fill();g.fillStyle='#4caf50';g.beginPath();g.ellipse(ex-er*.3,ey-er*.1,er*.4,er*.25,.5,0,7);g.ellipse(ex+er*.35,ey+er*.3,er*.3,er*.2,0,0,7);g.fill();
+  if(castle)moonCastle(VW*.55,base,Math.min(VW*.9,620));
+  g.fillStyle='#9a9a9a';g.fillRect(0,base,VW,VH-base);
+  g.fillStyle='#7d7d7d';for(let i=0;i<8;i++){g.beginPath();g.ellipse((i*173)%VW,base+20+(i%3)*18,26+(i%3)*10,6,0,0,7);g.fill()}
+}
+function drawMoonRoom(base){ // innen im Mond-Schloss, mit Fenster ins All
+  g.fillStyle='#2b1d4a';g.fillRect(0,0,VW,VH);
+  g.fillStyle='#352557';for(let y=0;y<base;y+=34)for(let x=(y/34%2)*30;x<VW;x+=60)g.fillRect(x,y,56,30);
+  const wx=VW*.08,ww=Math.min(170,VW*.2),wy=base*.18,wh=Math.min(130,base*.3);
+  g.save();g.beginPath();g.roundRect(wx,wy,ww,wh,[ww/2,ww/2,8,8]);g.clip();g.fillStyle='#05030f';g.fillRect(wx,wy,ww,wh);
+  g.fillStyle='#fff';for(let i=0;i<14;i++)g.fillRect(wx+(i*37)%ww,wy+(i*23)%wh,2,2);
+  g.fillStyle='#2e7fd8';g.beginPath();g.arc(wx+ww*.6,wy+wh*.55,wh*.28,0,7);g.fill();g.fillStyle='#4caf50';g.beginPath();g.ellipse(wx+ww*.55,wy+wh*.5,wh*.12,wh*.08,.4,0,7);g.fill();g.restore();
+  g.strokeStyle='#7a5cc0';g.lineWidth=6;g.beginPath();g.roundRect(wx,wy,ww,wh,[ww/2,ww/2,8,8]);g.stroke();
+  g.fillStyle='#ffe9a8';g.font='800 12px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('🌍 die Erde',wx+ww/2,wy+wh+16);
+  for(let x=VW*.4;x<VW;x+=VW*.25){g.fillStyle='#e3262d';g.fillRect(x,base*.12,30,80);g.fillStyle='#ffd23f';g.font='800 18px sans-serif';g.fillText('⚡',x+15,base*.12+50)}
+  g.fillStyle='#1a1030';g.fillRect(0,base,VW,VH-base);
+}
+// Mit der Rakete zum Mond: Endkampf vor dem Mond-Schloss
+let RK=null;
+function startRocket(){RK={t:0};mode='rakete';drag=null;ui();say('🚀 3 … 2 … 1 … Start! Ab zum Mond-Schloss des Erzfeinds!')}
+function rocketStep(dt){RK.t+=dt;if(RK.t>=3.6){RK=null;startFight(bossList(),{extra:nHelfer(),mond:true});say('🌙 Auf dem Mond springst du viel höher! Der Erzfeind kommt aus seinem Schloss! 💥')}}
+function drawRocket(){
+  const p=RK.t;
+  if(p<1.4){ // Start von der Wiese
+    const sky=g.createLinearGradient(0,0,0,VH);sky.addColorStop(0,'#1d3f6e');sky.addColorStop(1,'#4fb8ff');g.fillStyle=sky;g.fillRect(0,0,VW,VH);
+    g.fillStyle='#4caf50';g.fillRect(0,VH*.8,VW,VH*.2);rocket(VW/2,VH*.8-Math.max(0,p-.4)**2*VH*.9,1);
+  }else{ // durchs All zum Mond
+    spaceSky(VH);g.fillStyle='#fff';for(let i=0;i<30;i++){const y=((i*61+p*900)%VH);g.fillRect((i*131)%VW,y,2,14)}
+    const q=(p-1.4)/2.2,mr=40+q*VW*.5;g.fillStyle='#f2f2e6';g.beginPath();g.arc(VW*.7,VH*.3+q*VH*.2,mr,0,7);g.fill();
+    g.fillStyle='#d8d8c8';g.beginPath();g.arc(VW*.7-mr*.3,VH*.3+q*VH*.2+mr*.2,mr*.15,0,7);g.fill();
+    if(q>.3)moonCastle(VW*.7,VH*.3+q*VH*.2-mr*.6,mr*1.1);
+    rocket(VW*.3+q*VW*.25,VH*.65-q*VH*.2,.9);
+  }
+  g.fillStyle='#fff';g.font='800 24px "Baloo 2",sans-serif';g.textAlign='center';g.fillText(p<1.4?'🚀 Start!':'🌙 Ab zum Mond-Schloss!',VW/2,VH*.14);
+}
+function rocket(x,y,s){
+  g.save();g.translate(x,y);g.scale(s,s);
+  g.fillStyle='#ffd23f';g.beginPath();g.moveTo(-14,0);g.lineTo(0,30+Math.random()*25);g.lineTo(14,0);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(-26,0);g.lineTo(-26,-110);g.quadraticCurveTo(0,-170,26,-110);g.lineTo(26,0);g.fill();
+  g.fillStyle='#e3262d';g.beginPath();g.moveTo(-26,-20);g.lineTo(-44,8);g.lineTo(-26,0);g.moveTo(26,-20);g.lineTo(44,8);g.lineTo(26,0);g.fill();g.fillRect(-26,-40,52,10);
+  g.fillStyle='#8fd0ff';g.beginPath();g.arc(0,-90,14,0,7);g.fill();g.fillStyle='#ffd2a8';g.beginPath();g.arc(0,-90,8,0,7);g.fill();
+  g.fillStyle='#e3262d';g.font='800 14px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('SJ',0,-55);
+  g.restore();
+}
+
 // ---------- Der Erzfeind entführt Super Jonah! ----------
 // Manchmal kommt er beim Laufen angeflogen, packt Super Jonah und bringt ihn in sein Versteck.
 // Dort sitzt Super Jonah im Käfig, und der Erzfeind lädt den Vernichtungs-Strahl auf.
@@ -1205,7 +1277,7 @@ function maybeKidnap(dt){
 function kidStep(dt){
   KD.t+=dt;
   if(KD.ph==='kommt'){const p=Math.min(1,KD.t/1.3);KD.bx=S.x+38+(1-p)*VW*.7;KD.by=S.y+(1-p)*400;if(p>=1){KD.ph='weg';KD.t=0;say('😈 „Hab ich dich, Super Jonah!"')}}
-  else{S.y+=340*dt;KD.bx=S.x+38;KD.by=S.y;if(KD.t>1.5)startTrap()}
+  else{S.y+=340*dt;KD.bx=S.x+38;KD.by=S.y;if(!KD.m&&KD.t>.5){KD.m=1;say('😈 „Ab mit dir in mein Mond-Schloss!“ 🌙')}if(KD.t>1.5)startTrap()}
 }
 function startTrap(){
   // Zwei Fallen: der Vernichtungs-Strahl oder die Ketten über dem Säure-Becken
@@ -1238,9 +1310,7 @@ function trapLift(){if(!T||T.typ!=='saeure')return 0;const base=VH*.78,start=Mat
   return start+(trapVatTop()-30-start)*Math.min(1,T.charge)}
 function drawTrap(){
   const base=VH*.78,hx=VW*.3,cx=VW*.58,bx=VW*.8;
-  g.fillStyle='#1a0d22';g.fillRect(0,0,VW,VH);
-  g.fillStyle='#2e1a3d';for(let i=0;i<VW;i+=70){g.beginPath();g.moveTo(i,0);g.lineTo(i+35,60+((i/70)%2?20:55));g.lineTo(i+70,0);g.fill()}
-  g.fillStyle='#120818';g.fillRect(0,base,VW,VH-base);
+  drawMoonRoom(base);
   if(T.typ==='saeure'){drawAcid(base,bx);return}
   hero(hx,base,1,1,{cape:S.cape,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser',water:poseT>0&&pose==='water',hurt:T.boom});
   if(T.cage>0){ // Käfig: je kaputter, desto weniger Stangen
@@ -1256,7 +1326,7 @@ function drawTrap(){
   foe({kind:'boss',dir:-1,st:c>.75?'wind':'stand',hit:0,hue:(S.level-1)*40},bx,base,1.35);
   if(T.boom){g.strokeStyle='#c45bff';g.lineWidth=26;g.shadowColor='#fff';g.shadowBlur=30;g.beginPath();g.moveTo(cx-74,base-47);g.lineTo(0,base-60);g.stroke();g.shadowBlur=0}
   drawFx(0,base);drawDrone(0,base);
-  g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('Das Versteck des Erzfeinds 😈',VW/2,VH*.34);
+  g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('Im Mond-Schloss des Erzfeinds 🌙',VW/2,VH*.34);
 }
 function drawAcid(base,bx){
   const hx=T.hx,lift=trapLift(),free=T.end&&T.cage<=0,inAcid=T.boom,vt=trapVatTop();
@@ -1283,7 +1353,7 @@ function drawAcid(base,bx){
   foe({kind:'gehilfe',dir:-1,st:'stand',hit:0},bx-80,base,.8);
   foe({kind:'boss',dir:-1,st:T.charge>.75&&!T.end?'wind':'stand',hit:0,hue:(S.level-1)*40},bx,base,1.35);
   drawFx(0,base);drawDrone(0,base);
-  g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('Das Versteck des Erzfeinds 😈',VW/2,VH*.34);
+  g.font='800 26px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('Im Mond-Schloss des Erzfeinds 🌙',VW/2,VH*.34);
 }
 function goHome(won,how){
   hud.classList.remove('on');$('meName').textContent='Super Jonah';F=null;T=null;beam=null;parts=[];
@@ -1416,7 +1486,7 @@ window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done,level:S.level
 function start(d){
   if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;if(d&&d.level)S.level=d.level;
   resetRocks();resetGangs();resize();S.y=floorAt(S.x);renderItems();showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
-  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,startArmy:()=>startArmy(),openCode,hqScreens,openShop,openTheoHouse,get IN(){return IN},useItem,giveItem,sendDrone,get drone(){return drone},riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
+  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,kidnap:()=>{kidT=0},TH,startRocket,startArmy:()=>startArmy(),openCode,hqScreens,openShop,openTheoHouse,get IN(){return IN},useItem,giveItem,sendDrone,get drone(){return drone},riddleRoom,riddle:()=>riddle(),army:()=>{armyT=0},startTrap,gangs:()=>gangs,get T(){return T},get VW(){return VW},get K(){return K},get cam(){return cam}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
