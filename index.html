@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Super Jonah</title>
-<meta name="claude:search" content="Super Jonah ist ein buntes Superhelden-Spiel für das Tablet: Ein roter Held mit Umhang läuft durch eine Wiese, springt über Steine und fliegt über hohe Mauern. Hinter Türen warten Kämpfe gegen Roboter und Monster mit Schlagen, Treten und Laser-Augen sowie Rätsel, am Ende ein Kampf gegen den Erzfeind. Ein Seitwärts-Laufspiel mit Lebensbalken im Zeichentrick-Stil.">
+<meta name="claude:search" content="Super Jonah ist ein buntes Superhelden-Spiel für das Tablet: Ein roter Held mit Umhang läuft über eine Wiese, die Berge hoch und runter und durch ein Schloss, zerschlägt Steine und fliegt über hohe Mauern. Hinter vielen Türen warten echte Kämpfe gegen Roboter, Monster und Schurken mit Schlagen, Treten und Laser-Augen sowie Rätsel, am Ende jedes Levels der Erzfeind. Ein Seitwärts-Laufspiel mit 10 Leveln im Zeichentrick-Stil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -17,27 +17,29 @@ h1{margin:0;font-size:clamp(24px,4vw,36px);line-height:1.05;font-weight:800;lett
 #stars{font-size:20px;font-weight:800;white-space:nowrap}
 #game{position:relative;flex:1;touch-action:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 140px);background:#fff;padding:6px 16px;border-radius:18px;font-size:18px;font-weight:800;box-shadow:0 3px 0 #0003;text-align:center;transition:opacity .3s;pointer-events:none}
+#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 180px);background:#fff;padding:6px 16px;border-radius:18px;font-size:18px;font-weight:800;box-shadow:0 3px 0 #0003;text-align:center;transition:opacity .3s;pointer-events:none;z-index:3}
+#hud.on~#hint{top:74px}
 #upd{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:8px 10px 8px 16px;font-weight:800;box-shadow:0 4px 0 #0003;z-index:5}
 #upd button{border:0;border-radius:12px;background:#2e9be0;color:#fff;font:800 18px "Baloo 2",sans-serif;padding:8px 14px;cursor:pointer}
-#capeBtn{position:absolute;left:12px;top:12px;width:72px;height:72px;border-radius:18px;border:4px solid #fff;background:#ffe9a8;box-shadow:0 4px 0 #0003;display:none;cursor:pointer;padding:4px}
+#capeBtn{position:absolute;left:12px;top:12px;width:72px;height:72px;border-radius:18px;border:4px solid #fff;background:#ffe9a8;box-shadow:0 4px 0 #0003;display:none;cursor:pointer;padding:4px;z-index:4}
 #capeBtn.on{display:block}
+#hud.on~#capeBtn{top:74px}
 #capeBtn svg{width:100%;height:100%}
-/* Kampf */
-#hud{position:absolute;inset:0;display:none;pointer-events:none}
-#hud.on{display:block}
-.bars{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:16px}
+/* Lebensbalken im Kampf */
+#hud{position:absolute;left:12px;right:12px;top:10px;display:none;gap:16px;pointer-events:none}
+#hud.on{display:flex}
 .bar{flex:1;color:#fff;font-weight:800;font-size:17px;text-shadow:0 2px 0 #0006}
 .bar div{height:22px;border-radius:12px;background:#0005;border:3px solid #fff;overflow:hidden;margin-top:2px}
 .bar i{display:block;height:100%;width:100%;background:var(--red);transition:width .25s}
 .bar.r{text-align:right}.bar.r i{margin-left:auto}
-.moves{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:14px;pointer-events:auto}
-.moves button{width:92px;height:92px;border-radius:50%;border:4px solid #fff;background:var(--red);color:#fff;font:800 15px "Baloo 2",sans-serif;box-shadow:0 5px 0 #0005;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-.moves button b{font-size:34px;line-height:1.1}
-.moves button:active{transform:translateY(3px);box-shadow:0 2px 0 #0005}
-.moves button:disabled{opacity:.45}
+/* Kampf-Knöpfe: immer da */
+#moves{position:absolute;right:14px;bottom:14px;display:flex;gap:10px;z-index:3}
+#moves.off{display:none}
+#moves button{width:82px;height:82px;border-radius:50%;border:4px solid #fff;background:var(--red);color:#fff;font:800 14px "Baloo 2",sans-serif;box-shadow:0 5px 0 #0005;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;touch-action:manipulation}
+#moves button b{font-size:30px;line-height:1.1}
+#moves button:active{transform:translateY(3px);box-shadow:0 2px 0 #0005}
 /* Rätsel */
-#room{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 35%,#7a4fd0,#3a1f6e 75%);overflow:auto}
+#room{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 35%,#7a4fd0,#3a1f6e 75%);overflow:auto;z-index:6}
 #room.on{display:flex}
 #box{width:min(600px,100%);background:#fff8e8;border-radius:28px;padding:20px 18px 24px;text-align:center;box-shadow:0 8px 0 #0004}
 #box h2{margin:0 0 6px;font-size:clamp(26px,5vw,38px);line-height:1.05}
@@ -59,18 +61,16 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 </head>
 <body>
 <div id="wrap">
-  <header><h1>Super Jonah</h1><div><span id="ver" style="font-size:14px;opacity:.85;margin-right:12px"></span><span id="stars">Level 1 · ⭐ 0 / 3</span></div></header>
+  <header><h1>Super Jonah</h1><div><span id="ver" style="font-size:14px;opacity:.85;margin-right:12px"></span><span id="stars">Level 1</span></div></header>
   <div id="game">
     <canvas id="c"></canvas>
+    <div id="hud"><div class="bar">Super Jonah<div><i id="hpH"></i></div></div><div class="bar r"><span id="enName">Gegner</span><div><i id="hpE"></i></div></div></div>
     <div id="hint">Wisch mit dem Finger, dann läuft Super Jonah! 👉</div>
     <button id="capeBtn" aria-label="Umhang wieder anziehen"><svg viewBox="0 0 60 60"><path d="M14 8h32l8 46c-8 4-36 4-44 0z" fill="#e3262d"/><text x="30" y="40" font-size="18" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">SJ</text></svg></button>
-    <div id="hud">
-      <div class="bars"><div class="bar">Super Jonah<div><i id="hpH"></i></div></div><div class="bar r"><span id="enName">Gegner</span><div><i id="hpE"></i></div></div></div>
-      <div class="moves">
-        <button id="mPunch"><b>👊</b>Schlagen</button>
-        <button id="mKick"><b>🦶</b>Treten</button>
-        <button id="mLaser"><b>👀</b>Laser</button>
-      </div>
+    <div id="moves">
+      <button id="mPunch"><b>👊</b>Schlagen</button>
+      <button id="mKick"><b>🦶</b>Treten</button>
+      <button id="mLaser"><b>👀</b>Laser</button>
     </div>
     <div id="upd"><span id="updText">🆕 Neue Version ist fertig!</span><button id="updGo">Jetzt holen 🔄</button></div>
     <div id="room"><div id="box"></div></div>
@@ -79,41 +79,60 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 {
 // WICHTIG: bei jeder neuen Version +1
-const GAME_VERSION = 1;
+const GAME_VERSION = 2;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn');
+const hint=$('hint'),room=$('room'),box=$('box'),hud=$('hud'),capeBtn=$('capeBtn'),moves=$('moves');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
 
-// ---------- Die Welt von Level 1 ----------
-const WORLD=3400;
-const rocks=[420,1150,1950];                 // kleine Steine: drüber springen
-const walls=[{x:2700,h:230}];                // hohe Mauer: drüber fliegen
-const doors=[
-  {x:760, col:'#2e9be0',kind:'kampf',foe:'robo'},
-  {x:1550,col:'#4caf50',kind:'raetsel'},
-  {x:2350,col:'#ff9a1f',kind:'entfuehrt'},
-  {x:3150,col:'#6b2fb8',kind:'boss',big:true}
+// ---------- Die Welt: Wiese → Berge → Schloss ----------
+const WIESE_ENDE=3200,BERGE_ENDE=6400,WORLD=9400;
+const GIPFEL=[150,240,190,270];               // so hoch sind die vier Berge
+function th(x){ // Höhe des Bodens an Stelle x
+  if(x<WIESE_ENDE||x>=BERGE_ENDE)return 0;
+  const i=Math.floor((x-WIESE_ENDE)/800),p=(x-WIESE_ENDE)%800;
+  return GIPFEL[i]*(1-Math.cos(2*Math.PI*p/800))/2;
+}
+const zone=x=>x<WIESE_ENDE?'wiese':x<BERGE_ENDE?'berge':'schloss';
+// Steine kann man zerschlagen, Mauern muss man überfliegen
+const ROCKS=[700,1150,1600,2050,2500,3450,4300,5200,5950,7300,8100];
+const WALLS=[{x:2950,h:230,w:26},{x:6560,h:250,w:30},{x:8500,h:240,w:30}];
+let rocks=[];function resetRocks(){rocks=ROCKS.map(x=>({x,h:38,w:30,alive:true}))}
+// Viele Türen: Kämpfe, Rätsel und Entführungen
+const DOORS=[
+  [500,'kampf','robo'],[900,'raetsel'],[1350,'kampf','monster'],[1800,'entfuehrt'],[2250,'raetsel'],[2700,'kampf','schurke'],
+  [4000,'raetsel'],[4800,'kampf','robo'],[5600,'entfuehrt'],
+  [6750,'kampf','schurke'],[7100,'raetsel'],[7550,'kampf','monster'],[7900,'entfuehrt'],[8300,'raetsel'],[8750,'kampf','robo'],
+  [9150,'boss']
 ];
-const S={x:150,y:0,vy:0,dir:1,cape:true,done:[]};
-try{const d=JSON.parse(localStorage.getItem('superjona1')||'{}');if(Array.isArray(d.done))S.done=d.done;if(typeof d.cape==='boolean')S.cape=d.cape}catch(e){}
-function save(){try{localStorage.setItem('superjona1',JSON.stringify({done:S.done,cape:S.cape}))}catch(e){}}
+const DCOL={kampf:'#2e9be0',raetsel:'#4caf50',entfuehrt:'#ff9a1f',boss:'#6b2fb8'};
+const doors=DOORS.map(([x,kind,foe])=>({x,kind,foe,col:DCOL[kind],big:kind==='boss'}));
+const NDOORS=doors.length-1;
 
-let W=0,H=0,cam=0,last=0,t=0,walkT=0,mode='laufen',openT=0,inT=0,cur=-1,target=null,flying=false;
-let drag=null; // Finger: {sx,sy,x,y,t,moved}
-function resize(){const r=cv.parentElement.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+// Spielstand (alter Stand von Version 1: nur der Umhang wird übernommen)
+const S={x:150,y:0,vy:0,dir:1,cape:true,done:[],level:1};
+try{const a=JSON.parse(localStorage.getItem('superjona1')||'{}');if(typeof a.cape==='boolean')S.cape=a.cape}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('superjona2')||'null');if(d){if(Array.isArray(d.done))S.done=d.done.filter(i=>i>=0&&i<doors.length);if(typeof d.cape==='boolean')S.cape=d.cape;if(d.level>=1)S.level=Math.min(10,d.level|0)}}catch(e){}
+function save(){try{localStorage.setItem('superjona2',JSON.stringify({done:S.done,cape:S.cape,level:S.level}))}catch(e){}}
+
+let W=0,H=0,K=1,VW=0,VH=0,cam=0,camY=0,last=0,t=0,walkT=0,mode='laufen',openT=0,inT=0,cur=-1,target=null,flying=false;
+let drag=null,pose='',poseT=0,cdP=0,cdK=0,cdL=0,beam=null,parts=[],shake=0;
+function resize(){const r=cv.parentElement.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;
+  K=clamp(Math.min(W,H)/520,1,1.7);VW=W/K;VH=H/K;cv.width=W*d;cv.height=H*d;g.setTransform(d*K,0,0,d*K,0,0)}
 addEventListener('resize',resize);
-const GY=()=>H*0.76;
-const say=(s)=>{hint.textContent=s;hint.style.opacity=1};
-function showStars(){$('stars').textContent='Level 1 · ⭐ '+S.done.length+' / 3'}
-function capeUI(){capeBtn.classList.toggle('on',!S.cape&&mode==='laufen')}
+const BY=()=>VH*.78+camY;               // Bildschirmhöhe des Bodens (Höhe 0)
+const say=s=>{hint.textContent=s;hint.style.opacity=1};
+function showStars(){$('stars').textContent='Level '+S.level+' · ⭐ '+S.done.filter(i=>i<NDOORS).length+' / '+NDOORS}
+function ui(){capeBtn.classList.toggle('on',!S.cape&&(mode==='laufen'||mode==='kampf'));moves.classList.toggle('off',!(mode==='laufen'||mode==='kampf'))}
 
 // ---------- Figuren zeichnen ----------
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
-// Super Jonah, Füße bei (0,0), schaut nach rechts
+// Super Jonah, Füße bei (0,0), schaut nach rechts (dir=1)
 function hero(x,y,s,dir,o={}){
   const sw=o.walk?Math.sin(walkT*12):0,fly=o.fly;
   g.save();g.translate(x,y);g.scale(dir*s,s);
-  if(o.cape){ // Umhang hinten
+  if(o.hurt)g.globalAlpha=.5+.5*Math.sin(t*40);
+  if(o.cape){
     const wv=Math.sin(t*8)*5;
     g.fillStyle='#b5151b';g.beginPath();g.moveTo(-6,-64);
     if(fly){g.lineTo(-62,-58+wv);g.lineTo(-58,-38-wv);g.lineTo(-8,-34)}
@@ -123,130 +142,200 @@ function hero(x,y,s,dir,o={}){
     if(fly)g.fillText('SJ',-36,-44);else g.fillText('SJ',-12,-26);
   }
   g.lineCap='round';
-  // Beine
   g.strokeStyle='#d01f26';g.lineWidth=10;g.beginPath();
-  if(fly){g.moveTo(-4,-30);g.lineTo(-20,-24);g.moveTo(4,-30);g.lineTo(-14,-18)}
+  if(o.kick){g.moveTo(-5,-30);g.lineTo(-8,-5);g.moveTo(5,-30);g.lineTo(42,-36)}
+  else if(fly){g.moveTo(-4,-30);g.lineTo(-20,-24);g.moveTo(4,-30);g.lineTo(-14,-18)}
   else{g.moveTo(-5,-30);g.lineTo(-5+sw*10,-5);g.moveTo(5,-30);g.lineTo(5-sw*10,-5)}
   g.stroke();
-  // Körper
   g.fillStyle='#e3262d';rr(-17,-68,34,42,12);
   g.fillStyle='#fff';g.font='800 15px sans-serif';g.textAlign='center';g.fillText('SJ',0,-42);
-  // Arme
   g.strokeStyle='#e3262d';g.lineWidth=9;g.beginPath();
-  if(o.punch){g.moveTo(10,-58);g.lineTo(40,-56)}else if(fly){g.moveTo(10,-60);g.lineTo(32,-76)}else{g.moveTo(10,-60);g.lineTo(14+sw*8,-36)}
+  if(o.punch){g.moveTo(10,-58);g.lineTo(44,-58)}else if(fly){g.moveTo(10,-60);g.lineTo(32,-76)}else{g.moveTo(10,-60);g.lineTo(14+sw*8,-36)}
   g.moveTo(-10,-60);g.lineTo(-14-sw*8,-36);g.stroke();
-  if(o.punch){g.fillStyle='#e3262d';g.beginPath();g.arc(42,-56,8,0,7);g.fill()}
-  if(o.kick){g.strokeStyle='#d01f26';g.lineWidth=10;g.beginPath();g.moveTo(5,-30);g.lineTo(38,-34);g.stroke()}
-  // Kopf: normales Gesicht, dunkle Haare
+  if(o.punch){g.fillStyle='#e3262d';g.beginPath();g.arc(46,-58,9,0,7);g.fill()}
   g.fillStyle='#ffd2a8';g.beginPath();g.arc(0,-85,18,0,7);g.fill();
   g.fillStyle='#5a3a1e';g.beginPath();g.arc(-2,-89,18,Math.PI*1.02,Math.PI*1.9);g.fill();
-  g.fillStyle='#fff';g.beginPath();g.arc(8,-86,4.5,0,7);g.fill();
+  g.fillStyle=o.laser?'#ff2a2a':'#fff';g.beginPath();g.arc(8,-86,4.5,0,7);g.fill();
   g.fillStyle='#2b1b0e';g.beginPath();g.arc(9.5,-86,2.4,0,7);g.fill();
   g.strokeStyle='#2b1b0e';g.lineWidth=2.5;g.beginPath();g.arc(7,-79,5,0.2,1.4);g.stroke();
   g.restore();
 }
-// Gegner: Roboter, Monster, Erzfeind (größer, wechselt die Farbe)
-function foe(kind,x,y,s,o={}){
-  g.save();g.translate(x,y);g.scale(-s,s); // schaut nach links
-  const hit=o.hit>0;
+// Gegner, Füße bei (0,0). dir = Blickrichtung. o.st = was er gerade macht
+function foe(e,x,y,s){
+  const kind=e.kind,dir=e.dir,hit=e.hit>0,warn=e.st==='wind'||e.st==='aim'||e.st==='crouch';
+  g.save();g.translate(x,y);
+  if(e.st==='crouch')g.scale(1,.8);
+  g.scale(dir*s,s);
+  const sw=e.st==='walk'?Math.sin(t*12):0;
   if(kind==='robo'){
     g.fillStyle=hit?'#fff':'#8fa3b8';rr(-22,-70,44,46,8);rr(-16,-102,32,28,6);
-    g.fillStyle='#55697e';g.fillRect(-14,-24,10,24);g.fillRect(4,-24,10,24);
+    g.fillStyle='#55697e';g.fillRect(-14+sw*4,-24,10,24);g.fillRect(4-sw*4,-24,10,24);
     g.strokeStyle='#55697e';g.lineWidth=3;g.beginPath();g.moveTo(0,-102);g.lineTo(0,-116);g.stroke();
-    g.fillStyle='#ff3b3b';g.beginPath();g.arc(0,-118,5,0,7);g.fill();
+    g.fillStyle=warn?'#ffef3a':'#ff3b3b';g.beginPath();g.arc(0,-118,warn?8:5,0,7);g.fill();
     g.fillStyle='#ffe14a';g.fillRect(2,-94,10,7);
     g.fillStyle='#55697e';g.fillRect(-10,-58,20,4);g.fillRect(-10,-48,20,4);
-  }else{
-    const hue=(t*90)%360,c=hit?'#fff':'hsl('+hue+',75%,45%)',c2='hsl('+((hue+40)%360)+',70%,30%)';
-    g.fillStyle=c2;g.beginPath();g.moveTo(-10,-74);g.lineTo(-44,-6);g.lineTo(6,-10);g.closePath();g.fill(); // Umhang
+    g.fillStyle='#6d8196';rr(14,-62,e.st==='aim'?30:18,12,4); // Kanonen-Arm
+  }else if(kind==='monster'){
+    g.fillStyle=hit?'#fff':'#5ec443';g.beginPath();g.ellipse(0,-34,38,36,0,0,7);g.fill();
+    g.fillStyle=hit?'#fff':'#4aa333';g.beginPath();g.ellipse(-20,-4,12,6,0,0,7);g.ellipse(20,-4,12,6,0,0,7);g.fill();
+    g.fillStyle='#fff';g.beginPath();g.arc(8,-50,11,0,7);g.arc(-12,-52,8,0,7);g.fill();
+    g.fillStyle='#2b1b0e';g.beginPath();g.arc(12,-50,5,0,7);g.arc(-9,-52,4,0,7);g.fill();
+    g.fillStyle='#7a1f1f';g.beginPath();g.ellipse(6,-24,18,warn?12:7,0,0,Math.PI);g.fill();
+    g.fillStyle='#fff';for(let i=0;i<4;i++){g.beginPath();g.moveTo(-8+i*8,-24);g.lineTo(-4+i*8,-17);g.lineTo(0+i*8,-24);g.fill()}
+  }else{ // Schurke und Erzfeind: Menschen mit Umhang
+    const boss=kind==='boss',hue=boss?(t*90+e.hue)%360:270;
+    const c=hit?'#fff':boss?'hsl('+hue+',75%,45%)':'#3a3550',c2=boss?'hsl('+((hue+40)%360)+',70%,30%)':'#1f1b2e';
+    g.fillStyle=c2;g.beginPath();g.moveTo(-10,-74);g.lineTo(-44,-6);g.lineTo(6,-10);g.closePath();g.fill();
     g.strokeStyle=c;g.lineWidth=12;g.lineCap='round';
-    g.beginPath();g.moveTo(-6,-34);g.lineTo(-8,-4);g.moveTo(6,-34);g.lineTo(8,-4);g.stroke();
+    g.beginPath();g.moveTo(-6,-34);g.lineTo(-8+sw*8,-4);g.moveTo(6,-34);g.lineTo(8-sw*8,-4);g.stroke();
     g.fillStyle=c;rr(-20,-78,40,48,12);
-    g.lineWidth=10;g.beginPath();g.moveTo(-12,-70);g.lineTo(-18,-42);g.moveTo(12,-70);g.lineTo(o.atk?44:18,o.atk?-66:-42);g.stroke();
-    g.beginPath();g.arc(0,-96,19,0,7);g.fill();
-    g.fillStyle=c2;g.beginPath();g.moveTo(-14,-108);g.lineTo(-20,-128);g.lineTo(-6,-112);g.moveTo(14,-108);g.lineTo(20,-128);g.lineTo(6,-112);g.fill(); // Hörner
-    g.fillStyle='#ffef3a';g.beginPath();g.moveTo(2,-100);g.lineTo(14,-96);g.lineTo(2,-93);g.fill();
+    const atk=e.st==='hit';
+    g.lineWidth=10;g.beginPath();g.moveTo(-12,-70);g.lineTo(-18,-42);g.moveTo(12,-70);
+    if(atk)g.lineTo(46,-64);else if(e.st==='wind')g.lineTo(-6,-92);else g.lineTo(18,-42);g.stroke();
+    g.fillStyle=boss?c:'#ffd2a8';g.beginPath();g.arc(0,-96,19,0,7);g.fill();
+    if(boss){g.fillStyle=c2;g.beginPath();g.moveTo(-14,-108);g.lineTo(-20,-128);g.lineTo(-6,-112);g.moveTo(14,-108);g.lineTo(20,-128);g.lineTo(6,-112);g.fill();
+      g.fillStyle='#ffef3a';g.beginPath();g.moveTo(2,-100);g.lineTo(14,-96);g.lineTo(2,-93);g.fill();
+      g.fillStyle='#2b1b0e';g.font='800 14px sans-serif';g.textAlign='center';g.fillText('⚡',0,-48)}
+    else{g.fillStyle='#1f1b2e';g.fillRect(-19,-104,38,10);g.fillStyle='#fff';g.beginPath();g.arc(9,-99,3,0,7);g.fill();g.fillStyle='#2b1b0e';g.beginPath();g.arc(-2,-112,19,Math.PI*1.05,Math.PI*1.95);g.fill()}
     g.strokeStyle='#2b1b0e';g.lineWidth=3;g.beginPath();g.moveTo(2,-84);g.lineTo(14,-86);g.stroke();
-    g.fillStyle='#2b1b0e';g.font='800 14px sans-serif';g.textAlign='center';g.fillText('⚡',0,-48);
   }
   g.restore();
+  if(warn){g.fillStyle='#ffef3a';g.font='800 34px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('❗',x,y-(kind==='monster'?90:140)*s)}
 }
 
 // ---------- Landschaft ----------
 function cloud(x,y,s){g.fillStyle='#fff';g.beginPath();g.arc(x,y,22*s,0,7);g.arc(x+26*s,y-10*s,28*s,0,7);g.arc(x+56*s,y,22*s,0,7);g.fill()}
+function sy(h){return BY()-h}
 function drawDoor(d,i){
-  const gy=GY(),x=d.x-cam,w=d.big?110:84,h=d.big?180:140;
-  if(x<-160||x>W+160)return;
+  const x=d.x-cam,w=d.big?110:84,h=d.big?180:140,gy=sy(th(d.x));
+  if(x<-160||x>VW+160)return;
   g.fillStyle=d.big?'#4a4a5a':'#9a8b7b';g.beginPath();g.roundRect(x-w/2-14,gy-h-16,w+28,h+16,[60,60,0,0]);g.fill();
   g.fillStyle='#1c1028';g.beginPath();g.roundRect(x-w/2,gy-h,w,h,[50,50,0,0]);g.fill();
-  const o=(i===cur&&mode!=='laufen')?openT:0,ww=w*(1-o*0.85);
-  g.fillStyle=d.col;g.beginPath();g.roundRect(x-w/2,gy-h,ww,h,[50,o>0.1?6:50,0,0]);g.fill();
+  const o=(i===cur&&mode!=='laufen')?openT:0,ww=w*(1-o*.85);
+  g.fillStyle=d.col;g.beginPath();g.roundRect(x-w/2,gy-h,ww,h,[50,o>.1?6:50,0,0]);g.fill();
   g.fillStyle='#0002';g.fillRect(x-w/2+ww*.18,gy-h*.62,ww*.64,5);g.fillRect(x-w/2+ww*.18,gy-h*.3,ww*.64,5);
   g.fillStyle='#ffd23f';g.beginPath();g.arc(x-w/2+ww-14,gy-h*.45,7,0,7);g.fill();
   g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';
   const lab=S.done.includes(i)?'⭐':d.big?'😈':d.kind==='kampf'?'👊':d.kind==='raetsel'?'❓':'🆘';
   g.fillText(lab,x,gy-h-26);
 }
-function draw(){
-  const gy=GY();
-  const sky=g.createLinearGradient(0,0,0,gy);sky.addColorStop(0,'#4fb8ff');sky.addColorStop(1,'#cdeeff');
-  g.fillStyle=sky;g.fillRect(0,0,W,H);
-  g.fillStyle='#ffe066';g.beginPath();g.arc(W-80,70,36,0,7);g.fill();
-  for(let i=0;i<9;i++)cloud(((i*430-cam*.2)%(W+400)+W+400)%(W+400)-200,46+(i%3)*38,.8+(i%2)*.3);
-  // Berge in der Ferne (das nächste Level!)
-  for(let i=0;i<14;i++){const mx=i*300-cam*.3;g.fillStyle=i%2?'#8aa0c8':'#7a90bb';g.beginPath();g.moveTo(mx-180,gy);g.lineTo(mx,gy-200-(i%3)*40);g.lineTo(mx+180,gy);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(mx-30,gy-170-(i%3)*40+3);g.lineTo(mx,gy-200-(i%3)*40);g.lineTo(mx+30,gy-170-(i%3)*40+3);g.fill()}
-  for(let i=0;i<12;i++){g.fillStyle=i%2?'#7fd36b':'#69c257';g.beginPath();g.ellipse(i*340-cam*.55,gy,250,110+(i%3)*30,0,Math.PI,0);g.fill()}
-  g.fillStyle='#4caf50';g.fillRect(0,gy,W,H-gy);
-  g.fillStyle='#d9b77a';g.fillRect(0,gy+4,W,22);
-  for(let i=0;i<70;i++){const fx=i*90+40-cam;if(fx<-20||fx>W+20)continue;g.fillStyle=['#fff','#ff6bb5','#ffd23f'][i%3];g.beginPath();g.arc(fx,gy+42+(i%4)*12,5,0,7);g.fill()}
-  // Steine
-  rocks.forEach(r=>{const x=r-cam;g.fillStyle='#8c8c96';g.beginPath();g.ellipse(x,gy,30,38,0,Math.PI,0);g.fill();g.fillStyle='#a9a9b3';g.beginPath();g.ellipse(x-8,gy-20,10,8,0,0,7);g.fill()});
-  // Mauer
-  walls.forEach(w=>{const x=w.x-cam;g.fillStyle='#b5523a';g.fillRect(x-26,gy-w.h,52,w.h);g.fillStyle='#0002';for(let k=0;k<w.h;k+=22)g.fillRect(x-26,gy-k-2,52,3)});
-  doors.forEach(drawDoor);
-  // Held
-  if(mode==='laufen'||mode==='auf'||mode==='rein'){
-    const sc=mode==='rein'?Math.max(.05,1-inT*.6):1;
-    const moving=(drag&&drag.moved)||target!==null||mode==='rein';
-    hero(S.x-cam,gy-S.y,sc,S.dir,{cape:S.cape,walk:moving&&S.y<1,fly:flying&&S.y>1});
+function drawWorld(){
+  const by=BY(),z=zone(S.x);
+  const sky=g.createLinearGradient(0,0,0,by);
+  if(z==='schloss'){sky.addColorStop(0,'#3d5a99');sky.addColorStop(1,'#b8c6e8')}else{sky.addColorStop(0,'#4fb8ff');sky.addColorStop(1,'#cdeeff')}
+  g.fillStyle=sky;g.fillRect(0,0,VW,VH);
+  g.fillStyle='#ffe066';g.beginPath();g.arc(VW-80,70,36,0,7);g.fill();
+  for(let i=0;i<9;i++)cloud(((i*430-cam*.2)%(VW+400)+VW+400)%(VW+400)-200,46+(i%3)*38,.8+(i%2)*.3);
+  for(let i=0;i<30;i++){const mx=i*300-cam*.3;if(mx<-200||mx>VW+200)continue;const p=by-200-(i%3)*40+camY*.6;g.fillStyle=i%2?'#8aa0c8':'#7a90bb';g.beginPath();g.moveTo(mx-180,by);g.lineTo(mx,p);g.lineTo(mx+180,by);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(mx-30,p+30);g.lineTo(mx,p);g.lineTo(mx+30,p+30);g.fill()}
+  for(let i=0;i<30;i++){const hx=i*340-cam*.55;if(hx<-300||hx>VW+300)continue;g.fillStyle=i%2?'#7fd36b':'#69c257';g.beginPath();g.ellipse(hx,by,250,110+(i%3)*30,0,Math.PI,0);g.fill()}
+  // Schloss im Hintergrund
+  const cs=BERGE_ENDE+80-cam,ce=WORLD-cam;
+  if(ce>0&&cs<VW){g.fillStyle='#9a96a6';g.fillRect(cs,by-260,ce-cs,260);
+    g.fillStyle='#8a8696';for(let x=cs;x<ce;x+=60)g.fillRect(x,by-284,34,26);
+    for(let x=cs+200;x<ce;x+=700){g.fillStyle='#857f93';g.fillRect(x,by-380,90,380);g.fillStyle='#6b2fb8';g.beginPath();g.moveTo(x-10,by-380);g.lineTo(x+45,by-450);g.lineTo(x+100,by-380);g.fill();g.fillStyle='#ffe27a';rr(x+33,by-340,24,36,[12,12,0,0])}
+    g.fillStyle='#ffe27a';for(let x=cs+80;x<ce;x+=240)rr(x,by-200,22,34,[11,11,0,0]);
+    g.fillStyle='#b22b30';for(let x=cs+150;x<ce;x+=480){g.fillRect(x,by-240,40,90);g.fillStyle='#ffd23f';g.font='800 22px sans-serif';g.textAlign='center';g.fillText('★',x+20,by-188);g.fillStyle='#b22b30'}}
+  // Boden mit Bergen
+  g.beginPath();g.moveTo(0,VH);for(let x=0;x<=VW+8;x+=8)g.lineTo(x,sy(th(cam+x)));g.lineTo(VW,VH);g.closePath();
+  g.fillStyle='#4caf50';g.fill();
+  const ms=Math.max(0,WIESE_ENDE-cam),me=Math.min(VW,BERGE_ENDE-cam);
+  if(me>ms){ // Berge: Fels mit Gras oben und Schnee auf den Gipfeln
+    g.beginPath();g.moveTo(ms,VH);for(let x=ms;x<=me;x+=6)g.lineTo(x,sy(th(cam+x))+10);g.lineTo(me,VH);g.closePath();g.fillStyle='#8b7d6b';g.fill();
+    g.strokeStyle='#5aa83f';g.lineWidth=10;g.beginPath();for(let x=ms;x<=me;x+=6){const y=sy(th(cam+x))+4;x===ms?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();
+    g.strokeStyle='#fff';g.lineWidth=10;g.beginPath();for(let x=ms;x<=me;x+=6){const h=th(cam+x);if(h>200){g.moveTo(x,sy(h)+4);g.lineTo(x+6,sy(th(cam+x+6))+4)}}g.stroke();
   }
+  const ss=Math.max(0,BERGE_ENDE-cam);
+  if(ss<VW){g.fillStyle='#6d6a75';g.fillRect(ss,by,VW-ss,VH-by);g.fillStyle='#5c5964';for(let x=ss-((cam)%60+60)%60;x<VW;x+=60)g.fillRect(x,by,3,VH-by)}
+  const pe=Math.min(VW,WIESE_ENDE-cam);
+  if(pe>0){g.fillStyle='#d9b77a';g.fillRect(0,by+4,pe,22);for(let i=0;i<40;i++){const fx=i*90+40-cam;if(fx<-20||fx>pe)continue;g.fillStyle=['#fff','#ff6bb5','#ffd23f'][i%3];g.beginPath();g.arc(fx,by+42+(i%4)*12,5,0,7);g.fill()}}
+  // Steine und Mauern
+  rocks.forEach(r=>{if(!r.alive)return;const x=r.x-cam;if(x<-60||x>VW+60)return;const y=sy(th(r.x));g.fillStyle='#8c8c96';g.beginPath();g.ellipse(x,y,30,38,0,Math.PI,0);g.fill();g.fillStyle='#a9a9b3';g.beginPath();g.ellipse(x-8,y-20,10,8,0,0,7);g.fill();g.strokeStyle='#6d6d77';g.lineWidth=2;g.beginPath();g.moveTo(x+4,y-34);g.lineTo(x+10,y-18);g.lineTo(x+2,y-8);g.stroke()});
+  WALLS.forEach(w=>{const x=w.x-cam;if(x<-60||x>VW+60)return;const y=sy(th(w.x));g.fillStyle='#b5523a';g.fillRect(x-w.w,y-w.h,w.w*2,w.h);g.fillStyle='#0002';for(let k=0;k<w.h;k+=22)g.fillRect(x-w.w,y-k-2,w.w*2,3)});
+  doors.forEach(drawDoor);
+  if(mode==='laufen'||mode==='auf'||mode==='rein'){
+    const sc=mode==='rein'?Math.max(.05,1-inT*.6):1,grounded=S.y<=floorAt(S.x)+1;
+    const moving=(drag&&drag.moved)||target!==null||mode==='rein';
+    hero(S.x-cam,sy(S.y),sc,S.dir,{cape:S.cape,walk:moving&&grounded,fly:flying&&!grounded,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser'});
+  }
+  drawFx(cam,0);
+}
+// Laserstrahl und Steinsplitter (x in Welt, y als Höhe)
+function drawFx(ox,base){
+  if(beam&&beam.t>0){const y=base?base-beam.h:sy(beam.h);g.strokeStyle='#ff2a2a';g.lineWidth=6;g.shadowColor='#ffee00';g.shadowBlur=16;g.beginPath();g.moveTo(beam.x1-ox,y);g.lineTo(beam.x2-ox,y+6);g.moveTo(beam.x1-ox,y+5);g.lineTo(beam.x2-ox,y+12);g.stroke();g.shadowBlur=0}
+  parts.forEach(p=>{g.fillStyle=p.c;g.fillRect(p.x-ox-4,(base?base-p.h:sy(p.h))-4,8,8)});
 }
 
 // ---------- Laufen, Springen, Fliegen ----------
-function blocked(nx){
-  for(const r of rocks)if(Math.abs(nx-r)<34&&S.y<36)return 'stein';
-  for(const w of walls)if(Math.abs(nx-w.x)<40&&S.y<w.h)return 'mauer';
-  return false;
+function floorAt(x){ // höchster Boden an Stelle x (Berg, Stein oder Mauer)
+  let f=th(x);
+  for(const r of rocks)if(r.alive&&Math.abs(x-r.x)<r.w)f=Math.max(f,th(r.x)+r.h);
+  for(const w of WALLS)if(Math.abs(x-w.x)<w.w+12)f=Math.max(f,th(w.x)+w.h);
+  return f;
+}
+function inputV(){if(drag&&drag.moved){const dx=drag.x-drag.sx;if(Math.abs(dx)>14)return clamp(dx/90,-1,1)}return 0}
+// Gemeinsame Bewegung für Welt und Kampf: b={x,y,vy,dir}, fl=Boden-Funktion
+function move(b,dt,v,fl,minX,maxX,flyMax){
+  const ground=b.y<=fl(b.x)+1;let stop=false;
+  if(v){b.dir=Math.sign(v);const nx=clamp(b.x+v*300*dt,minX,maxX),f=fl(nx);
+    if(f<=b.y+18){b.x=nx;walkT+=dt;if(ground&&b.vy<=0&&b.y-f<16)b.y=f;}else stop=f}
+  if(flying&&S.cape&&drag){b.vy=Math.min(b.vy+900*dt,240);if(b.y>flyMax)b.vy=Math.min(b.vy,0)}
+  else b.vy-=(flying&&S.cape?600:1500)*dt;
+  b.y+=b.vy*dt;const f=fl(b.x);
+  if(b.y<=f){b.y=f;b.vy=0;if(!drag)flying=false}
+  return stop;
 }
 function step(dt){
-  let v=0;
-  if(drag&&drag.moved){const dx=drag.x-drag.sx;if(Math.abs(dx)>14)v=Math.max(-1,Math.min(1,dx/90));}
-  else if(target!==null){const dx=doors[target].x-S.x;if(Math.abs(dx)<6&&S.y<1){S.x=doors[target].x;openDoor(target);target=null}else v=Math.sign(dx)*.9}
-  if(v){S.dir=Math.sign(v);const nx=Math.max(40,Math.min(WORLD-60,S.x+v*300*dt)),b=blocked(nx);
-    if(!b){S.x=nx;walkT+=dt}else{if(b==='mauer')say(S.cape?'Zu hoch! Wisch nach oben und flieg drüber! 🦸':'Zu hoch! Zieh deinen Umhang an, dann kannst du fliegen! 🔴');else say('Wisch nach oben zum Springen! ⬆️');if(target!==null)target=null}}
-  // Fliegen: Finger nach oben halten, nur mit Umhang
-  if(flying&&S.cape&&drag){S.vy=Math.min(S.vy+900*dt,240);if(S.y>320)S.vy=Math.min(S.vy,0)}
-  else S.vy-=(flying&&S.cape?600:1500)*dt;
-  S.y+=S.vy*dt;
-  if(S.y<=0){S.y=0;S.vy=0;if(!drag)flying=false}
-  // Nicht in einer Mauer oder einem Stein landen
-  if(blocked(S.x)&&S.vy<0){for(const w of walls)if(Math.abs(S.x-w.x)<40){S.y=Math.max(S.y,w.h);S.vy=0}for(const r of rocks)if(Math.abs(S.x-r)<34){S.y=Math.max(S.y,36);S.vy=0}}
+  let v=inputV();
+  if(!v&&target!==null){const dx=doors[target].x-S.x;if(Math.abs(dx)<6&&S.y<=floorAt(S.x)+1){S.x=doors[target].x;openDoor(target);target=null;return}v=Math.sign(dx)*.9}
+  const stop=move(S,dt,v,floorAt,40,WORLD-60,th(S.x)+330);
+  if(stop!==false&&v){const isWall=WALLS.some(w=>Math.abs(S.x+S.dir*40-w.x)<w.w+30);
+    if(isWall)say(S.cape?'Zu hoch! Wisch nach oben und flieg drüber! 🦸':'Zu hoch! Zieh deinen Umhang an, dann kannst du fliegen! 🔴');
+    else say('Ein Stein! Hau ihn kaputt 👊 oder spring drüber ⬆️');target=null}
+}
+function tick(dt){
+  poseT=Math.max(0,poseT-dt);cdP-=dt;cdK-=dt;cdL-=dt;shake=Math.max(0,shake-dt);
+  if(beam)beam.t-=dt;
+  parts.forEach(p=>{p.x+=p.vx*dt;p.h+=p.vy*dt;p.vy-=900*dt;p.t-=dt});parts=parts.filter(p=>p.t>0);
 }
 function loop(now){
-  const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;tick(dt);
   if(mode==='laufen')step(dt);
   else if(mode==='auf'){openT=Math.min(1,openT+dt*2.2);if(openT>=1){mode='rein';inT=0}}
   else if(mode==='rein'){inT+=dt*1.6;walkT+=dt;if(inT>=1)enter(cur)}
-  if(mode==='kampf')fightStep(dt);
-  cam+=((S.x-W*.4)-cam)*Math.min(1,dt*6);cam=Math.max(0,Math.min(WORLD-W,cam));
-  if(mode==='kampf')drawFight();else draw();
+  else if(mode==='kampf')fightStep(dt);
+  cam+=((S.x-VW*.4)-cam)*Math.min(1,dt*6);cam=clamp(cam,0,Math.max(0,WORLD-VW));
+  camY+=(Math.max(0,S.y-VH*.42)-camY)*Math.min(1,dt*4);
+  g.save();if(shake>0)g.translate(Math.sin(t*90)*6,0);
+  if(mode==='kampf'&&F)drawFight();else drawWorld();
+  g.restore();
   requestAnimationFrame(loop);
 }
 
+// ---------- Schlagen, Treten, Laser (immer!) ----------
+function splitter(x,h,c){for(let i=0;i<14;i++)parts.push({x,h:h+rnd(5,35),vx:rnd(-220,220),vy:rnd(150,450),t:rnd(.5,.9),c:c||(i%2?'#8c8c96':'#a9a9b3')})}
+function attack(k){
+  if(!(mode==='laufen'||mode==='kampf'))return;
+  if(k==='punch'){if(cdP>0)return;cdP=.22}
+  if(k==='kick'){if(cdK>0)return;cdK=.38}
+  if(k==='laser'){if(cdL>0)return;cdL=.3}
+  pose=k;poseT=k==='laser'?.3:.2;hint.style.opacity=0;
+  if(mode==='kampf'){fightAttack(k);return}
+  const reach=k==='laser'?520:k==='kick'?85:72;
+  // nächsten Stein vor Super Jonah suchen
+  let best=null;
+  for(const r of rocks){if(!r.alive)continue;const dx=(r.x-S.x)*S.dir;const top=th(r.x)+r.h;
+    if(dx>-10&&dx<reach+r.w&&S.y<top+(k==='laser'?60:30)&&S.y>th(r.x)-60&&(!best||dx<best.dx))best={r,dx}}
+  if(k==='laser'){const eh=S.y+86;beam={x1:S.x+S.dir*9,h:eh,x2:best?best.r.x:S.x+S.dir*reach,t:.25}}
+  if(best){best.r.alive=false;splitter(best.r.x,th(best.r.x));shake=.15;say(k==='laser'?'ZAPP! Stein weggelasert! 👀⚡':'KRACH! Stein zerschlagen! 💥')}
+}
+$('mPunch').onpointerdown=e=>{e.preventDefault();attack('punch')};
+$('mKick').onpointerdown=e=>{e.preventDefault();attack('kick')};
+$('mLaser').onpointerdown=e=>{e.preventDefault();attack('laser')};
+addEventListener('keydown',e=>{if(e.key==='a')attack('punch');if(e.key==='s')attack('kick');if(e.key==='d')attack('laser')});
+
 // ---------- Finger ----------
-const game=$('game');
 cv.addEventListener('pointerdown',e=>{
-  if(mode!=='laufen')return;
+  if(!(mode==='laufen'||mode==='kampf'))return;
   cv.setPointerCapture(e.pointerId);
   drag={sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,t:performance.now(),moved:false,up:false};target=null;
 });
@@ -255,82 +344,131 @@ cv.addEventListener('pointermove',e=>{
   const dx=drag.x-drag.sx,dy=drag.y-drag.sy;
   if(Math.hypot(dx,dy)>14)drag.moved=true;
   if(dy<-40&&!drag.up){drag.up=true;
-    if(S.y<1){S.vy=560;hint.style.opacity=0}           // Sprung
-    if(S.cape)flying=true;                              // mit Umhang: weiter hoch = fliegen
+    const b=mode==='kampf'?F.h:S,fl=mode==='kampf'?()=>0:floorAt;
+    if(b.y<=fl(b.x)+1){b.vy=560;hint.style.opacity=0}   // Sprung
+    if(S.cape)flying=true;                              // mit Umhang: Finger oben lassen = fliegen
   }
   if(drag.up&&dy>-20)flying=false;
 });
-function endDrag(e){
-  if(!drag)return;
-  const d=drag;drag=null;flying=false;
-  if(!d.moved&&performance.now()-d.t<400)tap(e);
-}
+function endDrag(e){if(!drag)return;const d=drag;drag=null;flying=false;if(!d.moved&&performance.now()-d.t<400)tap(e)}
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',()=>{drag=null;flying=false});
 function tap(e){
-  const r=cv.getBoundingClientRect(),px=e.clientX-r.left+cam,py=e.clientY-r.top,gy=GY();
-  // Umhang antippen = ausziehen
-  if(S.cape&&Math.abs(px-(S.x-S.dir*14))<34&&py>gy-S.y-110&&py<gy-S.y){S.cape=false;flying=false;save();capeUI();say('Umhang aus! Tipp oben auf das Bild, dann ist er wieder da. 🔴');return}
-  const i=doors.findIndex(d=>Math.abs(px-d.x)<(d.big?70:58)&&py>gy-(d.big?210:170)&&py<gy+10);
+  const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/K,py=(e.clientY-r.top)/K;
+  if(mode==='kampf'){const h=F.h,base=VH*.78;if(S.cape&&Math.abs(px-(h.x-h.dir*14))<34&&py>base-h.y-110&&py<base-h.y){capeOff()}return}
+  const wx=px+cam,hy=sy(S.y);
+  if(S.cape&&Math.abs(wx-(S.x-S.dir*14))<34&&py>hy-110&&py<hy){capeOff();return}
+  const i=doors.findIndex(d=>{const gy=sy(th(d.x));return Math.abs(wx-d.x)<(d.big?70:58)&&py>gy-(d.big?210:170)&&py<gy+10});
   if(i<0)return;
-  if(S.done.includes(i)){say('Hier warst du schon! ⭐ Weiter geht\'s!');return}
-  if(doors[i].big&&S.done.length<3){say('Der Erzfeind wartet! Schaff erst die anderen 3 Türen! 💪');return}
-  if(Math.abs(S.x-doors[i].x)<8&&S.y<1)openDoor(i);else{target=i;say('Super Jonah läuft zur Tür! 🏃')}
+  if(S.done.includes(i)&&!doors[i].big){say('Hier warst du schon! ⭐ Weiter geht\'s!');return}
+  if(Math.abs(S.x-doors[i].x)<8&&S.y<=floorAt(S.x)+1)openDoor(i);else{target=i;say('Super Jonah läuft zur Tür! 🏃')}
 }
-capeBtn.onclick=()=>{S.cape=true;save();capeUI();say('Umhang an! Jetzt kannst du fliegen! 🦸')};
-function openDoor(i){mode='auf';cur=i;openT=0;hint.style.opacity=0;capeUI()}
-function enter(i){const d=doors[i];if(d.kind==='kampf')startFight(d.foe);else if(d.kind==='boss')startFight('boss');else riddleRoom(d.kind==='entfuehrt')}
+function capeOff(){S.cape=false;flying=false;save();ui();say('Umhang aus! Tipp oben auf das Bild, dann ist er wieder da. 🔴')}
+capeBtn.onclick=()=>{S.cape=true;save();ui();say('Umhang an! Jetzt kannst du fliegen! 🦸')};
+function openDoor(i){mode='auf';cur=i;openT=0;hint.style.opacity=0;drag=null;ui()}
+function enter(i){const d=doors[i];if(d.kind==='kampf')startFight([d.foe]);else if(d.kind==='boss')startFight(bossList());else riddleRoom(d.kind==='entfuehrt')}
 
 // Zurück vor die Tür
 function out(won,msg){
-  hud.classList.remove('on');room.classList.remove('on');mode='laufen';openT=0;
+  hud.classList.remove('on');room.classList.remove('on');mode='laufen';openT=0;F=null;beam=null;parts=[];
   if(won){if(!S.done.includes(cur))S.done.push(cur);save();showStars()}
-  else{S.x=doors[cur].x-110;S.y=40;S.vy=200;S.dir=1}
-  cur=-1;capeUI();say(msg);
+  else{S.x=doors[cur].x-110;S.y=th(S.x)+40;S.vy=200;S.dir=1}
+  cur=-1;ui();say(msg);
 }
 
-// ---------- Kampf ----------
+// ---------- Kampf: richtig kämpfen! ----------
+// Super Jonah läuft (wischen), springt (nach oben wischen) und weicht aus.
+// Die Gegner greifen an: ❗ heißt "gleich kommt ein Angriff" – schnell ausweichen!
+const ERZFEINDE=['Der Erzfeind','Der Erzfeind II','Der Erzfeind III','Der Erzfeind IV','Der Erzfeind V','Der Erzfeind VI','Der Erzfeind VII','Der Erzfeind VIII','Der Erzfeind IX'];
+const FOES={
+  robo:{name:'Robo-Rambo 🤖',hp:60,speed:110,keep:260,dmg:9},
+  monster:{name:'Glibber-Monster 👾',hp:70,speed:90,keep:60,dmg:13},
+  schurke:{name:'Der Schurke 🦹',hp:60,speed:200,keep:55,dmg:9},
+  boss:{name:'Der Erzfeind 😈',hp:150,speed:150,keep:70,dmg:11}
+};
+function bossList(){ // Level 10: alle Erzfeinde nacheinander!
+  if(S.level>=10)return Array.from({length:9},(_,i)=>({k:'boss',n:i}));
+  return [{k:'boss',n:S.level-1}];
+}
 let F=null;
-const FOES={robo:{name:'Robo-Rambo 🤖',hp:100,dmg:[7,11],speed:1.6},boss:{name:'Der Erzfeind 😈',hp:220,dmg:[9,14],speed:1.3}};
-function startFight(k){
-  const f=FOES[k];
-  F={k,name:f.name,hp:f.hp,max:f.hp,me:100,dmg:f.dmg,speed:f.speed,next:1.8,hitE:0,hitH:0,pose:'',poseT:0,laser:0,atk:0,cdL:0,end:0,shake:0};
-  $('enName').textContent=f.name;mode='kampf';hud.classList.add('on');bars();
-  say(k==='boss'?'Der Erzfeind! Der Endkampf beginnt! 💥':'Ein Roboter! Hau ihn um! 👊');
+function mkFoe(item){
+  const k=item.k||item,f=FOES[k],lv=1+(S.level-1)*.18;
+  return {kind:k,name:k==='boss'?ERZFEINDE[item.n]+' 😈':f.name,hp:Math.round(f.hp*lv*(k==='boss'&&S.level<10?1+S.level*.05:1)),
+    max:0,x:VW-140,y:0,vy:0,vx:0,dir:-1,st:'walk',t:1.4,hit:0,speed:f.speed*(1+(S.level-1)*.05),keep:f.keep,dmg:f.dmg*lv,hue:(item.n||0)*40,
+    big:k==='boss',cycle:0};
 }
-function bars(){$('hpH').style.width=Math.max(0,F.me)+'%';$('hpE').style.width=Math.max(0,F.hp/F.max*100)+'%';$('mLaser').disabled=F.cdL>0}
-function hitFoe(n,pose){
-  if(!F||F.end)return;F.hp-=n;F.hitE=.18;F.pose=pose;F.poseT=.25;F.shake=.2;bars();
-  if(F.hp<=0){F.end=1;setTimeout(()=>{const boss=F.k==='boss';if(boss)winLevel();else out(true,'Gewonnen! Robo-Rambo ist kaputt! ⭐')},900)}
+function startFight(list){
+  F={queue:list.slice(1),e:mkFoe(list[0]),h:{x:110,y:0,vy:0,dir:1},me:100,hinv:0,shots:[],end:0,boss:list[0]==='boss'||list[0].k==='boss'};
+  F.e.max=F.e.hp;mode='kampf';hud.classList.add('on');bars();ui();
+  say(F.boss?(S.level>=10?'Alle Erzfeinde auf einmal! 😱 Gib alles!':'Der Endkampf beginnt! 💥'):'Pass auf das ❗ auf und weich aus! 🥊');
 }
-$('mPunch').onclick=()=>hitFoe(8,'punch');
-$('mKick').onclick=()=>hitFoe(12,'kick');
-$('mLaser').onclick=()=>{if(F&&F.cdL<=0){F.laser=.45;F.cdL=3;hitFoe(20,'laser')}};
+function bars(){$('enName').textContent=F.e.name;$('hpH').style.width=Math.max(0,F.me)+'%';$('hpE').style.width=Math.max(0,F.e.hp/F.e.max*100)+'%'}
+function hurtHero(d,from){
+  if(F.hinv>0||F.end)return;F.me-=d;F.hinv=.7;shake=.18;F.h.x=clamp(F.h.x-Math.sign(from-F.h.x||1)*50,30,VW-30);bars();
+  if(F.me<=0){F.end=1;setTimeout(()=>out(false,'Autsch! Du bist rausgeflogen. Versuch es nochmal! 💪'),1000)}
+}
+function hurtFoe(d,kb){
+  const e=F.e;if(F.end)return;e.hp-=d;e.hit=.15;e.x=clamp(e.x+kb,40,VW-40);
+  if(e.st==='walk')e.t=Math.max(e.t,.35);
+  splitter(e.x,e.y+60,'#ffd23f');bars();
+  if(e.hp<=0){
+    if(F.queue.length){const n=F.queue.shift();F.e=mkFoe(n);F.e.max=F.e.hp;F.e.x=VW-60;bars();say(F.e.name+' kommt! 😱 Noch '+(F.queue.length+1)+' Erzfeinde!');return}
+    F.end=1;setTimeout(()=>{if(F&&F.boss)winLevel();else out(true,'Gewonnen! '+F.e.name+' ist besiegt! ⭐')},1000)}
+}
+function fightAttack(k){
+  const h=F.h,e=F.e,dx=e.x-h.x;h.dir=Math.sign(dx)||h.dir;
+  const dist=Math.abs(dx)-(e.big?18:0),vert=Math.abs(e.y-h.y);
+  if(k==='punch'&&dist<80&&vert<70)hurtFoe(5,h.dir*30);
+  if(k==='kick'&&dist<95&&vert<70)hurtFoe(8,h.dir*55);
+  if(k==='laser'){const hitIt=vert<95;beam={x1:h.x+h.dir*9,h:h.y+86,x2:hitIt?e.x:h.x+h.dir*VW,t:.22};if(hitIt)hurtFoe(4,h.dir*12)}
+}
 function fightStep(dt){
-  if(!F)return;
-  F.hitE=Math.max(0,F.hitE-dt);F.hitH=Math.max(0,F.hitH-dt);F.poseT=Math.max(0,F.poseT-dt);F.laser=Math.max(0,F.laser-dt);F.atk=Math.max(0,F.atk-dt);F.shake=Math.max(0,F.shake-dt);
-  if(F.cdL>0){F.cdL-=dt;if(F.cdL<=0)bars()}
+  const h=F.h,e=F.e;
+  F.hinv=Math.max(0,F.hinv-dt);e.hit=Math.max(0,e.hit-dt);
+  const v=inputV();move(h,dt,v,()=>0,30,VW-30,220);
+  if(!v&&!F.end)h.dir=Math.sign(e.x-h.x)||1;
+  // Schüsse vom Roboter
+  F.shots.forEach(s=>{s.x+=s.v*dt;if(Math.abs(s.x-h.x)<22&&h.y<s.h+10&&h.y+90>s.h){s.dead=1;hurtHero(e.dmg*.8,s.x)}});
+  F.shots=F.shots.filter(s=>!s.dead&&s.x>-20&&s.x<VW+20);
   if(F.end)return;
-  F.next-=dt;
-  if(F.next<=0){F.next=F.speed+Math.random()*.8;F.atk=.3;F.me-=F.dmg[0]+Math.random()*(F.dmg[1]-F.dmg[0]);F.hitH=.2;bars();
-    if(F.me<=0){F.end=1;setTimeout(()=>out(false,'Autsch! Du bist rausgeflogen. Versuch es nochmal! 💪'),900)}}
+  // Der Gegner denkt nach …
+  const dx=h.x-e.x,dist=Math.abs(dx);
+  if(e.st!=='jump')e.dir=Math.sign(dx)||e.dir;
+  e.t-=dt;
+  // Schwerkraft für den Gegner
+  if(e.st==='jump'){e.x=clamp(e.x+e.vx*dt,40,VW-40);e.vy-=1500*dt;e.y+=e.vy*dt;
+    if(e.y<=0){e.y=0;e.st='walk';e.t=1.2;shake=.25;if(Math.abs(h.x-e.x)<85&&h.y<40)hurtHero(e.dmg*1.3,e.x)}return}
+  if(e.st==='walk'){
+    const want=e.keep;
+    if(dist>want+10)e.x+=Math.sign(dx)*e.speed*dt;else if(dist<want-40&&e.kind==='robo')e.x-=Math.sign(dx)*e.speed*dt;
+    e.x=clamp(e.x,40,VW-40);
+    if(e.t<=0){
+      let m=e.kind;
+      if(e.kind==='boss'){e.cycle++;m=['schurke','robo','monster'][e.cycle%3]}
+      if(m==='robo'){e.st='aim';e.t=.55}
+      else if(m==='monster'){e.st='crouch';e.t=.5}
+      else if(dist<110){e.st='wind';e.t=e.kind==='boss'?.4:.35}
+      else e.t=.2;
+    }
+  }else if(e.st==='aim'&&e.t<=0){F.shots.push({x:e.x+e.dir*30,h:44+Math.random()*30*(S.level>3?1:0),v:e.dir*(360+S.level*15)});e.st='walk';e.t=rnd(1.3,1.9)/(1+(S.level-1)*.06)}
+  else if(e.st==='crouch'&&e.t<=0){e.st='jump';e.vy=650;e.vx=(h.x-e.x)/.87}
+  else if(e.st==='wind'&&e.t<=0){e.st='hit';e.t=.18;if(Math.abs(h.x-e.x)<100+(e.big?20:0)&&Math.abs(h.y-e.y)<60)hurtHero(e.dmg,e.x)}
+  else if(e.st==='hit'&&e.t<=0){e.st='walk';e.t=rnd(.8,1.3)/(1+(S.level-1)*.06)}
 }
 function drawFight(){
-  const boss=F.k==='boss',gy=H*.72;
-  g.fillStyle=boss?'#2a1440':'#24364f';g.fillRect(0,0,W,H);
-  g.fillStyle=boss?'#3d1f5c':'#30496a';for(let i=0;i<W;i+=80)g.fillRect(i,0,40,gy);
-  g.fillStyle=boss?'#120a1e':'#1a2638';g.fillRect(0,gy,W,H-gy);
-  const s=Math.min(2.2,Math.max(1.3,H/320)),hx=W*.3,ex=W*.7,sh=F.shake>0?Math.sin(t*90)*5:0;
-  const lunge=F.poseT>0&&F.pose!=='laser'?W*.12:0,elunge=F.atk>0?-W*.1:0;
-  if(F.hitH>0){g.globalAlpha=.5}
-  hero(hx+lunge,gy,s,1,{cape:S.cape,punch:F.poseT>0&&F.pose==='punch',kick:F.poseT>0&&F.pose==='kick'});
-  g.globalAlpha=1;
-  foe(F.k,ex+elunge+sh,gy,boss?s*1.35:s,{hit:F.hitE,atk:F.atk>0});
-  if(F.laser>0){ // Laser aus den Augen
-    g.strokeStyle='#ff2a2a';g.lineWidth=6;g.shadowColor='#ff0';g.shadowBlur=18;
-    const ey=gy-86*s;g.beginPath();g.moveTo(hx+9*s,ey);g.lineTo(ex,ey+20*s);g.moveTo(hx+9*s,ey+4);g.lineTo(ex,ey+30*s);g.stroke();g.shadowBlur=0;
-  }
-  if(F.hitE>0){g.font='800 34px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#ffd23f';g.fillText(F.pose==='kick'?'WUMMS!':F.pose==='laser'?'ZAPP!':'POW!',ex,gy-150*s)}
-  if(F.end){g.font='800 48px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(F.hp<=0?'GEWONNEN! 🎉':'K.O. 😵',W/2,H*.4)}
+  const base=VH*.78,boss=F.boss;
+  g.fillStyle=boss?'#2a1440':'#24364f';g.fillRect(0,0,VW,VH);
+  g.fillStyle=boss?'#3d1f5c':'#30496a';for(let i=0;i<VW;i+=80)g.fillRect(i,0,40,base);
+  g.fillStyle='#ffe27a55';for(let i=60;i<VW;i+=240){g.beginPath();g.arc(i,base*.35,26,0,7);g.fill()}
+  g.fillStyle=boss?'#120a1e':'#1a2638';g.fillRect(0,base,VW,VH-base);
+  const h=F.h,e=F.e;
+  F.shots.forEach(s=>{g.fillStyle='#ffef3a';g.shadowColor='#ff8800';g.shadowBlur=14;g.beginPath();g.ellipse(s.x,base-s.h,16,7,0,0,7);g.fill();g.shadowBlur=0});
+  g.fillStyle='#0004';g.beginPath();g.ellipse(e.x,base,30,7,0,0,7);g.ellipse(h.x,base,24,6,0,0,7);g.fill();
+  foe(e,e.x,base-e.y,e.big?1.35:1);
+  const moving=drag&&drag.moved;
+  hero(h.x,base-h.y,1,h.dir,{cape:S.cape,walk:moving&&h.y<1,fly:flying&&h.y>1,hurt:F.hinv>0,punch:poseT>0&&pose==='punch',kick:poseT>0&&pose==='kick',laser:poseT>0&&pose==='laser'});
+  drawFx(0,base);
+  if(e.hit>0){g.font='800 34px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#ffd23f';g.fillText(pose==='kick'?'WUMMS!':pose==='laser'?'ZAPP!':'POW!',e.x,base-e.y-(e.big?190:150))}
+  if(F.end){g.font='800 48px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(F.me>0?'GEWONNEN! 🎉':'K.O. 😵',VW/2,VH*.4)}
 }
 
 // ---------- Rätsel ----------
@@ -339,29 +477,34 @@ const QUIZ=[
   ['Was ist nass und fällt vom Himmel?',['Regen','Sand','Brot'],0],
   ['Welches Tier hat einen langen Rüssel?',['Elefant','Maus','Huhn'],0],
   ['Was leuchtet nachts am Himmel?',['Mond','Baum','Auto'],0],
-  ['Was hat Blätter, ist aber kein Baum?',['Buch','Stein','Löffel'],0]
+  ['Was hat Blätter, ist aber kein Baum?',['Buch','Stein','Löffel'],0],
+  ['Was wird nasser, je mehr es trocknet?',['Handtuch','Sonne','Feuer'],0],
+  ['Wie viele Beine hat eine Spinne?',['8','6','4'],0],
+  ['Welche Farbe hat Super Jonah?',['Rot','Grün','Blau'],0]
 ];
-const WORDS=['HELD','TUER','BURG','LASER','STERN'];
+const WORDS=['HELD','TUER','BURG','LASER','STERN','BERG','UMHANG'];
+const TIPPS={HELD:'Das bist du! 🦸',TUER:'Da gehst du durch 🚪',BURG:'Da wohnen Ritter 🏰',LASER:'Kommt aus deinen Augen 👀',STERN:'Leuchtet am Himmel ⭐',BERG:'Da kletterst du hoch ⛰️',UMHANG:'Damit fliegst du 🔴'};
 const TYPES=['rechnen','frage','wort','merken','suchen'];
+const OPFER=[['den Bäcker','🧑‍🍳'],['die Ärztin','👩‍⚕️'],['den Bauern','👨‍🌾'],['die Feuerwehrfrau','👩‍🚒'],['den Lehrer','👨‍🏫']];
 let R=null;
 function riddleRoom(kid){
   const type=TYPES[Math.floor(Math.random()*TYPES.length)];
-  R={tries:3,kid,type};mode='raetsel';room.classList.add('on');
+  R={tries:3,kid,type,op:OPFER[Math.floor(Math.random()*OPFER.length)]};mode='raetsel';room.classList.add('on');ui();
   room.style.background=kid?'radial-gradient(circle at 50% 35%,#c2402a,#4a1410 75%)':'';
   riddle();
 }
 function head(title){
   const hearts='❤️'.repeat(R.tries)+'🤍'.repeat(3-R.tries);
-  return (R.kid?'<div class="villain">😈 🧑‍🍳⛓️</div><p><b>Erzfeind:</b> „Haha! Ich habe den Bäcker entführt! Löse mein Rätsel, sonst bleibt er bei mir!"</p>':'')+
+  return (R.kid?'<div class="villain">😈 '+R.op[1]+'⛓️</div><p><b>Erzfeind:</b> „Haha! Ich habe '+R.op[0]+' entführt! Löse mein Rätsel, sonst bleibt er bei mir!"</p>':'')+
     '<h2>'+title+'</h2><div class="tries" aria-label="Versuche">'+hearts+'</div>';
 }
 function wrong(redo){
   R.tries--;
-  if(R.tries<=0){out(false,R.kid?'Oh nein! Rausgeflogen. Rette den Bäcker beim nächsten Mal! 💪':'Rausgeflogen! Versuch die Tür nochmal! 💪');return}
+  if(R.tries<=0){out(false,R.kid?'Oh nein! Rausgeflogen. Versuch die Rettung nochmal! 💪':'Rausgeflogen! Versuch die Tür nochmal! 💪');return}
   redo();
 }
 function solved(){
-  box.innerHTML='<h2>Super gemacht! 🎉</h2>'+(R.kid?'<div class="villain">🧑‍🍳🙌</div><p>Der Bäcker ist frei! Danke, Super Jonah!</p>':'<p>Rätsel gelöst!</p>')+'<p style="font-size:44px;margin:0">⭐</p><button class="big" id="back">Zurück nach draußen 🚪</button>';
+  box.innerHTML='<h2>Super gemacht! 🎉</h2>'+(R.kid?'<div class="villain">'+R.op[1]+'🙌</div><p>Gerettet! Danke, Super Jonah!</p>':'<p>Rätsel gelöst!</p>')+'<p style="font-size:44px;margin:0">⭐</p><button class="big" id="back">Zurück nach draußen 🚪</button>';
   $('back').onclick=()=>out(true,'Weiter zur nächsten Tür! ➡️');
 }
 function riddle(){({rechnen,frage,wort,merken,suchen})[R.type]()}
@@ -369,35 +512,44 @@ function choice(title,q,opts,ok){
   box.innerHTML=head(title)+'<p>'+q+'</p><div class="opts">'+opts.map((o,i)=>'<button data-i="'+i+'">'+o+'</button>').join('')+'</div>';
   box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>+b.dataset.i===ok?solved():wrong(riddle));
 }
-function rechnen(){const a=3+Math.floor(Math.random()*7),b=2+Math.floor(Math.random()*6),r=a+b,o=[r,r+1,r-2].sort(()=>Math.random()-.5);choice('Rechen-Rätsel 🔢','Wie viel ist <b>'+a+' + '+b+'</b>?',o,o.indexOf(r))}
+function rechnen(){const m=S.level,a=2+Math.floor(Math.random()*(5+m*2)),b=1+Math.floor(Math.random()*(4+m*2)),minus=m>2&&Math.random()<.5&&a>b,r=minus?a-b:a+b,o=[r,r+1,Math.max(0,r-2)===r?r+2:r-2].sort(()=>Math.random()-.5);choice('Rechen-Rätsel 🔢','Wie viel ist <b>'+a+(minus?' − ':' + ')+b+'</b>?',o,o.indexOf(r))}
 function frage(){const q=QUIZ[Math.floor(Math.random()*QUIZ.length)],o=q[1].map((x,i)=>[x,i]).sort(()=>Math.random()-.5);choice('Frage-Rätsel ❓',q[0],o.map(x=>x[0]),o.findIndex(x=>x[1]===q[2]))}
 function wort(){
   const w=WORDS[Math.floor(Math.random()*WORDS.length)],ls=[...w].map((c,i)=>[c,i]).sort(()=>Math.random()-.5);let got='';
-  box.innerHTML=head('Wort-Rätsel 🔤')+'<p>Tippe die Buchstaben in der richtigen Reihenfolge! Tipp: '+({HELD:'Das bist du! 🦸',TUER:'Da gehst du durch 🚪',BURG:'Da wohnen Ritter 🏰',LASER:'Kommt aus deinen Augen 👀',STERN:'Leuchtet am Himmel ⭐'})[w]+'</p><div class="word" id="wd">_</div><div class="opts">'+ls.map(l=>'<button>'+l[0]+'</button>').join('')+'</div>';
+  box.innerHTML=head('Wort-Rätsel 🔤')+'<p>Tippe die Buchstaben in der richtigen Reihenfolge! Tipp: '+TIPPS[w]+'</p><div class="word" id="wd">_</div><div class="opts">'+ls.map(l=>'<button>'+l[0]+'</button>').join('')+'</div>';
   box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
     if(w[got.length]===b.textContent){got+=b.textContent;b.disabled=true;b.style.opacity=.3;$('wd').textContent=got;if(got===w)solved()}else wrong(wort)});
 }
 function merken(){
-  const cols=['#e8443a','#ffd23f','#4caf50','#2e9be0'],seq=[0,1,2,3].sort(()=>Math.random()-.5).slice(0,3);let pos=0,ready=false;
+  const cols=['#e8443a','#ffd23f','#4caf50','#2e9be0'],n=Math.min(6,2+Math.ceil(S.level/2)),seq=Array.from({length:n},()=>Math.floor(Math.random()*4));let pos=0,ready=false;
   box.innerHTML=head('Merk-Rätsel 🧠')+'<p id="mt">Schau genau hin …</p><div class="opts">'+cols.map((c,i)=>'<button class="col" data-i="'+i+'" style="background:'+c+'" aria-label="Farbe '+(i+1)+'"></button>').join('')+'</div>';
   const bs=[...box.querySelectorAll('.col')];
-  seq.forEach((k,n)=>{setTimeout(()=>bs[k]&&bs[k].classList.add('lit'),700+n*800);setTimeout(()=>bs[k]&&bs[k].classList.remove('lit'),1200+n*800)});
+  seq.forEach((k,j)=>{setTimeout(()=>bs[k]&&bs[k].classList.add('lit'),700+j*800);setTimeout(()=>bs[k]&&bs[k].classList.remove('lit'),1200+j*800)});
   setTimeout(()=>{ready=true;const m=$('mt');if(m)m.textContent='Jetzt du! Gleiche Reihenfolge!'},700+seq.length*800);
   bs.forEach(b=>b.onclick=()=>{if(!ready)return;if(+b.dataset.i===seq[pos]){pos++;b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),250);if(pos===seq.length)solved()}else wrong(merken)});
 }
 function suchen(){
-  const n=24,k=Math.floor(Math.random()*n),fill=['🌳','🌼','🍄','🪨','🌻','🌲'];
+  const n=24+Math.min(12,(S.level-1)*2),k=Math.floor(Math.random()*n),fill=['🌳','🌼','🍄','🪨','🌻','🌲'];
   box.innerHTML=head('Such-Rätsel 🔍')+'<p>Finde den versteckten <b>Schlüssel 🔑</b>!</p><div class="grid">'+Array.from({length:n},(_,i)=>'<button data-i="'+i+'">'+(i===k?'🔑':fill[(i*7)%fill.length])+'</button>').join('')+'</div>';
-  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>+b.dataset.i===k?solved():(b.disabled=true,b.style.opacity=.3,R.tries--,R.tries<=0?out(false,'Rausgeflogen! Versuch die Tür nochmal! 💪'):box.querySelector('.tries').textContent='❤️'.repeat(R.tries)+'🤍'.repeat(3-R.tries)));
+  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(+b.dataset.i===k){solved();return}
+    b.disabled=true;b.style.opacity=.3;R.tries--;
+    if(R.tries<=0)out(false,'Rausgeflogen! Versuch die Tür nochmal! 💪');else box.querySelector('.tries').textContent='❤️'.repeat(R.tries)+'🤍'.repeat(3-R.tries)});
 }
 
-// ---------- Level geschafft ----------
+// ---------- Level geschafft → nächstes Level ----------
 function winLevel(){
-  hud.classList.remove('on');if(!S.done.includes(cur))S.done.push(cur);save();showStars();
-  mode='raetsel';room.style.background='radial-gradient(circle at 50% 35%,#ffd86b,#ff9a3c 70%,#e2622a)';room.classList.add('on');
-  box.innerHTML='<h2>Level 1 geschafft! 🏆</h2><p>Du hast den Erzfeind besiegt, Super Jonah!</p><p style="font-size:50px;margin:0">🦸⭐⭐⭐⭐</p><p>Level 2 in den Bergen kommt bald … ⛰️</p><button class="big" id="again">Nochmal spielen 🔄</button>';
-  $('again').onclick=()=>{S.done=[];S.x=150;S.y=0;save();showStars();cur=-1;room.classList.remove('on');mode='laufen';capeUI();say('Los geht\'s, Super Jonah! 👉')};
+  hud.classList.remove('on');F=null;
+  const was=S.level;
+  mode='raetsel';ui();room.style.background='radial-gradient(circle at 50% 35%,#ffd86b,#ff9a3c 70%,#e2622a)';room.classList.add('on');
+  if(was>=10){
+    box.innerHTML='<h2>Du hast ALLE Erzfeinde besiegt! 🏆👑</h2><p>Super Jonah ist der stärkste Held der Welt!</p><p style="font-size:50px;margin:0">🦸⭐⭐⭐</p><button class="big" id="again">Nochmal von Level 1 🔄</button>';
+    $('again').onclick=()=>newLevel(1);
+  }else{
+    box.innerHTML='<h2>Level '+was+' geschafft! 🏆</h2><p>Du hast '+ERZFEINDE[was-1]+' besiegt!</p><p style="font-size:50px;margin:0">🦸⭐</p><p>In Level '+(was+1)+' sind die Gegner stärker und ein neuer Erzfeind wartet!'+(was+1===10?' Und in Level 10 kommen ALLE Erzfeinde zusammen! 😱':'')+'</p><button class="big" id="again">Weiter zu Level '+(was+1)+' ➡️</button>';
+    $('again').onclick=()=>newLevel(was+1);
+  }
 }
+function newLevel(n){S.level=n;S.done=[];S.x=150;S.y=0;S.vy=0;resetRocks();save();showStars();cur=-1;room.classList.remove('on');mode='laufen';ui();say('Level '+n+'! Los geht\'s, Super Jonah! 👉')}
 
 // ---------- Auto-Update (wie bei JonahCraft) ----------
 // Schaut nach, ob online schon eine neuere Version liegt, und lädt dann frisch.
@@ -419,11 +571,11 @@ if(location.protocol==='https:'||location.protocol==='http:'){
 }
 
 // Spielstand bei neuer Version behalten
-window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done}));
+window.claude?.hot?.snapshot?.(()=>({x:S.x,cape:S.cape,done:S.done,level:S.level}));
 function start(d){
-  if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;
-  resize();showStars();capeUI();cam=Math.max(0,S.x-W*.4);requestAnimationFrame(loop);
-  window.__sj={S,doors,get mode(){return mode},get F(){return F},get R(){return R}};
+  if(d&&typeof d.x==='number')S.x=d.x;if(d&&Array.isArray(d.done))S.done=d.done;if(d&&typeof d.cape==='boolean')S.cape=d.cape;if(d&&d.level)S.level=d.level;
+  resetRocks();resize();S.y=floorAt(S.x);showStars();ui();cam=Math.max(0,S.x-VW*.4);requestAnimationFrame(loop);
+  window.__sj={S,doors,rocks:()=>rocks,th,get mode(){return mode},get F(){return F},get R(){return R},attack,startFight,winLevel,get VW(){return VW},get K(){return K},get cam(){return cam}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

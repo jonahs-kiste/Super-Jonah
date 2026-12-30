@@ -5,6 +5,14 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 2: Ganz viele Türen (15 pro Level)! Nach der Wiese kommen Berge, die Super Jonah
+  hoch und runter läuft, und danach ein Schloss. 🏔️🏰
+- 👊🦶👀 Schlagen, Treten und Laser gehen immer, auch beim Laufen – damit zerschlägst du Steine.
+- 🥊 Richtige Kämpfe: Im Kampf läufst und springst du, die Gegner greifen an (❗ = gleich kommt
+  ein Angriff, schnell ausweichen!). Gegner: Robo-Rambo 🤖 (schießt), Glibber-Monster 👾
+  (springt), der Schurke 🦹 (schnell) und der Erzfeind 😈 (kann alles).
+- 🆙 10 Level: Nach dem Erzfeind geht es ins nächste Level, schwerer und mit neuem Erzfeind.
+  In Level 10 kommen alle Erzfeinde nacheinander!
 - 🆕 Version 1: Das erste Level! Super Jonah läuft über die Wiese, springt über Steine und
   fliegt mit seinem roten Umhang über hohe Mauern.
 - 🔴 Umhang antippen zieht ihn aus, das Umhang-Bild oben links zieht ihn wieder an.
@@ -18,6 +26,5 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was noch kommt
 
-- ⛰️ Mehr Landschaften: Berge, Schloss und mehr
-- 🆙 10 Level, jedes etwas schwerer, mit neuem Erzfeind
-- 👹 Level 10: alle Erzfeinde zusammen gegen Super Jonah
+- 🗺️ Noch mehr Landschaften
+- 😈 Eigene Namen und Aussehen für jeden Erzfeind (denkt sich Jonah aus)
