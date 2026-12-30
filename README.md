@@ -5,6 +5,8 @@ https://jonahs-kiste.github.io/Super-Jonah/
 
 ## Was das Spiel kann
 
+- 🆕 Version 19: Es gibt nur noch EINEN Erzfeind 😈. Er flieht nach jedem Level in sein
+  Mond-Schloss und kommt im nächsten Level stärker zurück. Level 10 ist der allerletzte Kampf.
 - 🆕 Version 18: Im Mond-Schloss gibt es mehrere Räume! 🏰 Nach der Raketen-Landung bist du in der
   Halle (Fackeln, roter Teppich) mit Türen zum 🛏️ Gehilfen-Schlafsaal, 🧪 Labor, ⛓️ Kerker (dort
   sitzen die Entführten) und zum 👑 Thronsaal mit dem riesigen goldenen Thron. Tipp den Erzfeind
@@ -59,8 +61,8 @@ https://jonahs-kiste.github.io/Super-Jonah/
 - 🥊 Richtige Kämpfe: Im Kampf läufst und springst du, die Gegner greifen an (❗ = gleich kommt
   ein Angriff, schnell ausweichen!). Gegner: Robo-Rambo 🤖 (schießt), Glibber-Monster 👾
   (springt), der Schurke 🦹 (schnell) und der Erzfeind 😈 (kann alles).
-- 🆙 10 Level: Nach dem Erzfeind geht es ins nächste Level, schwerer und mit neuem Erzfeind.
-  In Level 10 kommen alle Erzfeinde nacheinander!
+- 🆙 10 Level: Nach dem Erzfeind geht es ins nächste Level, schwerer – der Erzfeind kommt
+  stärker zurück. Level 10 ist der allerletzte Kampf!
 - 🆕 Version 1: Das erste Level! Super Jonah läuft über die Wiese, springt über Steine und
   fliegt mit seinem roten Umhang über hohe Mauern.
 - 🔴 Umhang antippen zieht ihn aus, das Umhang-Bild oben links zieht ihn wieder an.
